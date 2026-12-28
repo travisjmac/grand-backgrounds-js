@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow your music — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Follow your music</h1>
+<p>Choose a song from your device. The stars never change and follow the treble. The picture beneath them follows the bass, and changes on the big moments of the song.</p>
+<div class="controls"><input id="file" type="file" accept="audio/*" aria-label="Choose a song"><audio id="player" controls></audio></div>
+<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+  defaultBass: 60, defaultMid: 30, defaultTreble: 20,
+  groups: [
+    { group: "wall", moments: true, every: 40, backgrounds: [{ effect: "magnetic-fields" }] },
+    { group: "stars", backgrounds: [
+      { effect: "starfield", blend: "add", transition: "never", bass: 0, treble: 80 }
+    ] }
+  ]
+});
+const player = document.querySelector("#player");
+
+document.querySelector("#file").addEventListener("change", event =&gt; {
+  const [file] = event.target.files;
+  if (!file) return;
+  player.src = URL.createObjectURL(file);
+  player.play();
+  scene.connectAudio(player);
+});</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const scene = GrandBackgrounds.start({
+  defaultBass: 60, defaultMid: 30, defaultTreble: 20,
+  groups: [
+    { group: "wall", moments: true, every: 40, backgrounds: [{ effect: "magnetic-fields" }] },
+    { group: "stars", backgrounds: [
+      { effect: "starfield", blend: "add", transition: "never", bass: 0, treble: 80 }
+    ] }
+  ]
+});
+const player = document.querySelector("#player");
+
+document.querySelector("#file").addEventListener("change", event => {
+  const [file] = event.target.files;
+  if (!file) return;
+  player.src = URL.createObjectURL(file);
+  player.play();
+  scene.connectAudio(player);
+});
+</script>
+</body></html>

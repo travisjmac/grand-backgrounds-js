@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colours at war — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Colours at war</h1>
+<p>Two sets of colours fight over the picture, and the loser comes back in new ones. Choose another way for the colours to change, or a list of your own.</p>
+<div class="controls"><select id="style" aria-label="How the colours change"><option value="tug">Tug of war</option><option value="center">Out from the centre</option><option value="fade">Fade</option></select><select id="colors" aria-label="Colours"><option value="random">Random colours</option><option value="list">My list</option></select></div>
+<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+  groups: [{ group: "wall", backgrounds: [{ effect: "liquid-silk", colorCycle: true }] }]
+});
+const style = document.querySelector("#style");
+const colors = document.querySelector("#colors");
+const myList = ["ocean", "ember", "#7b2ff7", ["#071f20", "#00c853", "#f9f871"]];
+
+for (const select of [style, colors]) select.addEventListener("change", () =&gt; {
+  scene.change("wall", { colorCycle: {
+    style: style.value,
+    colors: colors.value === "list" ? myList : "random",
+    every: [2, 5]
+  } });
+});</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const scene = GrandBackgrounds.start({
+  groups: [{ group: "wall", backgrounds: [{ effect: "liquid-silk", colorCycle: true }] }]
+});
+const style = document.querySelector("#style");
+const colors = document.querySelector("#colors");
+const myList = ["ocean", "ember", "#7b2ff7", ["#071f20", "#00c853", "#f9f871"]];
+
+for (const select of [style, colors]) select.addEventListener("change", () => {
+  scene.change("wall", { colorCycle: {
+    style: style.value,
+    colors: colors.value === "list" ? myList : "random",
+    every: [2, 5]
+  } });
+});
+</script>
+</body></html>

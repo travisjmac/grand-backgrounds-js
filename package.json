@@ -1,0 +1,89 @@
+{
+  "name": "grand-backgrounds-js",
+  "version": "1.1.0",
+  "description": "Thirty-one living WebGL 2 backgrounds in one file. Stack up to six, morph and switch them live, and let music drive them. Zero dependencies.",
+  "type": "module",
+  "main": "./dist/GrandBackgrounds.js",
+  "browser": "./dist/GrandBackgrounds.min.js",
+  "unpkg": "./dist/GrandBackgrounds.min.js",
+  "jsdelivr": "./dist/GrandBackgrounds.min.js",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./dist/GrandBackgrounds.mjs"
+    },
+    "./effects/*": {
+      "types": "./effect.d.ts",
+      "default": "./effects/*.js"
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "effects",
+    "js/audio.js",
+    "js/backdrop.js",
+    "js/catalog.js",
+    "js/color-cycle.js",
+    "js/compositor.js",
+    "js/config.js",
+    "js/galaxy-renderer.js",
+    "js/galaxy-simulation.js",
+    "js/page-morph.js",
+    "js/renderer.js",
+    "js/settings.js",
+    "js/weather.js",
+    "index.d.ts",
+    "effect.d.ts",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "keywords": [
+    "webgl",
+    "webgl2",
+    "background",
+    "animated-background",
+    "wallpaper",
+    "shaders",
+    "music-visualizer",
+    "audio-reactive",
+    "galaxy",
+    "aurora"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/travisjmac/grand-backgrounds-js.git"
+  },
+  "bugs": {
+    "url": "https://github.com/travisjmac/grand-backgrounds-js/issues"
+  },
+  "homepage": "https://travisjmac.github.io/grand-backgrounds-js/",
+  "license": "MIT",
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/travisjmac"
+  },
+  "author": {
+    "name": "Travis MacDonald",
+    "url": "https://travisjmac.com/"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node scripts/browser-tests.mjs",
+    "typecheck": "tsc -p tests/types",
+    "dev": "python -m http.server 8765 --bind 127.0.0.1",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "module": "./dist/GrandBackgrounds.mjs",
+  "types": "./index.d.ts",
+  "sideEffects": false,
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.50.0",
+    "typescript": "^5.9.3"
+  }
+}

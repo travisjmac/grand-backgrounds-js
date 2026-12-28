@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drive it yourself — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Drive it yourself</h1>
+<p>Send your own numbers instead of music. Hold the button to charge, let go for a beat.</p>
+<div class="controls"><button id="charge">Hold to charge</button></div>
+<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+  groups: [{ backgrounds: [{ effect: "ember", bass: 80, treble: 60 }] }]
+});
+const button = document.querySelector("#charge");
+let holding = false, power = 0, beat = 0;
+
+button.addEventListener("pointerdown", () =&gt; { holding = true; });
+window.addEventListener("pointerup", () =&gt; { if (holding) beat = 100; holding = false; });
+
+setInterval(() =&gt; {
+  power = holding ? Math.min(100, power + 3) : power * 0.9;
+  beat *= 0.85;
+  scene.setAudio({ bass: power, treble: power * 0.6, beat });
+}, 33);</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const scene = GrandBackgrounds.start({
+  groups: [{ backgrounds: [{ effect: "ember", bass: 80, treble: 60 }] }]
+});
+const button = document.querySelector("#charge");
+let holding = false, power = 0, beat = 0;
+
+button.addEventListener("pointerdown", () => { holding = true; });
+window.addEventListener("pointerup", () => { if (holding) beat = 100; holding = false; });
+
+setInterval(() => {
+  power = holding ? Math.min(100, power + 3) : power * 0.9;
+  beat *= 0.85;
+  scene.setAudio({ bass: power, treble: power * 0.6, beat });
+}, 33);
+</script>
+</body></html>

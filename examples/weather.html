@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weather over your page — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Weather over your page</h1>
+<p>The rain falls in front of everything, and the buttons still work: clicks pass straight through.</p>
+<div class="controls">
+<select id="style" aria-label="Weather"><option value="rainstorm">Rain</option><option value="snowstorm">Snow</option><option value="lightning">Lightning</option></select>
+<select id="storm" aria-label="Strength"><option value="light">Light</option><option value="steady" selected>Steady</option><option value="heavy">Heavy</option></select>
+<label><input id="lightning" type="checkbox" checked> Lightning</label>
+<button id="strike">Strike now</button><button id="sound">Play the sound</button></div>
+<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+  position: "above",
+  groups: [{ group: "weather", backgrounds: [{ effect: "rainstorm", storm: "steady", lightning: true }] }]
+});
+const pick = id =&gt; document.querySelector(id);
+
+pick("#style").addEventListener("change", event =&gt; scene.change("weather", { effect: event.target.value }));
+pick("#storm").addEventListener("change", event =&gt; scene.change("weather", { storm: event.target.value }));
+pick("#lightning").addEventListener("change", event =&gt; scene.change("weather", { lightning: event.target.checked }));
+pick("#strike").addEventListener("click", () =&gt; scene.strike());
+pick("#sound").addEventListener("click", () =&gt; {
+  if (scene.sounding) scene.stopSound(); else scene.playSound({ volume: 60 });
+  pick("#sound").textContent = scene.sounding ? "Stop the sound" : "Play the sound";
+});</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const scene = GrandBackgrounds.start({
+  position: "above",
+  groups: [{ group: "weather", backgrounds: [{ effect: "rainstorm", storm: "steady", lightning: true }] }]
+});
+const pick = id => document.querySelector(id);
+
+pick("#style").addEventListener("change", event => scene.change("weather", { effect: event.target.value }));
+pick("#storm").addEventListener("change", event => scene.change("weather", { storm: event.target.value }));
+pick("#lightning").addEventListener("change", event => scene.change("weather", { lightning: event.target.checked }));
+pick("#strike").addEventListener("click", () => scene.strike());
+pick("#sound").addEventListener("click", () => {
+  if (scene.sounding) scene.stopSound(); else scene.playSound({ volume: 60 });
+  pick("#sound").textContent = scene.sounding ? "Stop the sound" : "Play the sound";
+});
+</script>
+</body></html>

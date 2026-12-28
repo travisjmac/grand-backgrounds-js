@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Change style live — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Change style live</h1>
+<p>Pick any style. The old one melts into it.</p>
+<div class="controls"><select id="style" aria-label="Style"></select><select id="transition" aria-label="Transition"></select></div>
+<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+  groups: [{ group: "wall", backgrounds: [{ effect: "liquid-silk", transitionDuration: 2500 }] }]
+});
+const style = document.querySelector("#style");
+const transition = document.querySelector("#transition");
+
+for (const { slug, name } of GrandBackgrounds.effects) style.add(new Option(name, slug));
+for (const name of GrandBackgrounds.transitions) transition.add(new Option(name));
+
+style.addEventListener("change", () =&gt; {
+  scene.change("wall", { effect: style.value, transition: transition.value });
+});</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const scene = GrandBackgrounds.start({
+  groups: [{ group: "wall", backgrounds: [{ effect: "liquid-silk", transitionDuration: 2500 }] }]
+});
+const style = document.querySelector("#style");
+const transition = document.querySelector("#transition");
+
+for (const { slug, name } of GrandBackgrounds.effects) style.add(new Option(name, slug));
+for (const name of GrandBackgrounds.transitions) transition.add(new Option(name));
+
+style.addEventListener("change", () => {
+  scene.change("wall", { effect: style.value, transition: transition.value });
+});
+</script>
+</body></html>

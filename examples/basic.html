@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whole page — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Whole page</h1>
+<p>One script, one group, one background. It sits behind everything on the page.</p>
+<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+  groups: [{ backgrounds: [{ effect: "aurora", palette: "ocean" }] }]
+});</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const scene = GrandBackgrounds.start({
+  groups: [{ backgrounds: [{ effect: "aurora", palette: "ocean" }] }]
+});
+</script>
+</body></html>

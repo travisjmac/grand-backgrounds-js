@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classic Galaxies — visual check</title><link rel="stylesheet" href="../site.css"><style>body{padding:28px}h1{font-size:26px}p{color:var(--muted)}.scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}figure{margin:0}canvas{width:100%;aspect-ratio:1;background:black;border:1px solid var(--line)}figcaption{font-size:14px;color:var(--gold);padding-top:10px}@media(max-width:700px){.scenes{grid-template-columns:1fr}}</style></head><body><h1>Classic Galaxies — particle collision check</h1><p>Same seeded encounter. Individual stars stretch out of their disks; the camera follows the tidal tails.</p><p id="status" role="status">Rendering…</p><div class="scenes"><figure><canvas id="start"></canvas><figcaption>Initial tilted star disks · 0 seconds</figcaption></figure><figure><canvas id="encounter"></canvas><figcaption>Close encounter · 12 seconds</figcaption></figure><figure><canvas id="tails"></canvas><figcaption>Tidal tails · 25 seconds</figcaption></figure></div><script type="module">
+import { createGalaxyLayer } from '../js/galaxy-renderer.js';
+import { GalaxySimulation } from '../js/galaxy-simulation.js';
+import { defaultSettings, engineOptions } from '../js/settings.js';
+const options=engineOptions(20,defaultSettings(20));
+for(const [id,seconds] of [['start',0],['encounter',12],['tails',25]]) {
+  const canvas=document.getElementById(id);
+  canvas.width=Math.round(canvas.clientWidth*1.5); canvas.height=canvas.width;
+  const gl=canvas.getContext('webgl2',{alpha:false,preserveDrawingBuffer:true});
+  gl.viewport(0,0,canvas.width,canvas.height);
+  let seed=12345;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const layer=createGalaxyLayer(gl,options);
+  // Replace random initialization with a seeded state for reproducible visual QA.
+  const seeded=new GalaxySimulation({density:1.5,random});
+  Object.assign(layer.simulation,seeded);
+  layer.draw(options);
+  for(let frame=0;frame<seconds*60;frame++) layer.advance(1/60,options);
+  layer.draw(options);
+  const image=new Image();
+  image.alt=`Galaxy particle scene at ${seconds} seconds`;
+  image.src=canvas.toDataURL('image/png');
+  image.style.cssText='display:block;width:100%;border:1px solid #2b315d';
+  canvas.after(image); canvas.hidden=true;
+}
+document.getElementById('status').textContent='Rendered all three particle scenes.';
+</script></body></html>

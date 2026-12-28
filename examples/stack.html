@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stack backgrounds — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Stack backgrounds</h1>
+<p>Stars drawn over an aurora. Each background is equal, and the list runs from the bottom up.</p>
+<div class="controls"><label>Transparency <input id="amount" type="range" min="0" max="100" value="10"></label><button id="toggle">Hide the stars</button></div>
+<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+  groups: [
+    { group: "sky", backgrounds: [{ effect: "aurora", palette: "ocean" }] },
+    { group: "stars", backgrounds: [{ effect: "starfield", blend: "add", transparency: 10 }] }
+  ]
+});
+const toggle = document.querySelector("#toggle");
+let visible = true;
+
+document.querySelector("#amount").addEventListener("input", event =&gt; {
+  scene.change("stars", { transparency: Number(event.target.value) });
+});
+toggle.addEventListener("click", () =&gt; {
+  visible = !visible;
+  if (visible) scene.show("stars"); else scene.hide("stars");
+  toggle.textContent = visible ? "Hide the stars" : "Show the stars";
+});</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const scene = GrandBackgrounds.start({
+  groups: [
+    { group: "sky", backgrounds: [{ effect: "aurora", palette: "ocean" }] },
+    { group: "stars", backgrounds: [{ effect: "starfield", blend: "add", transparency: 10 }] }
+  ]
+});
+const toggle = document.querySelector("#toggle");
+let visible = true;
+
+document.querySelector("#amount").addEventListener("input", event => {
+  scene.change("stars", { transparency: Number(event.target.value) });
+});
+toggle.addEventListener("click", () => {
+  visible = !visible;
+  if (visible) scene.show("stars"); else scene.hide("stars");
+  toggle.textContent = visible ? "Hide the stars" : "Show the stars";
+});
+</script>
+</body></html>

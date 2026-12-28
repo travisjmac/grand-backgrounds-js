@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Examples — Grand Backgrounds JS</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="../index.html">← Grand Backgrounds JS</a></p>
+<h1>Examples</h1>
+<p>Each one is a small complete page. View its source or open “The code” to copy it.</p>
+<ul class="list">
+<li><a href="basic.html"><strong>Whole page</strong><span>One script, one group, one background. It sits behind everything on the page.</span></a></li>
+<li><a href="section.html"><strong>Inside one section</strong><span>The background fills only its section and leaves clicks to your content.</span></a></li>
+<li><a href="switch.html"><strong>Change style live</strong><span>Pick any style. The old one melts into it.</span></a></li>
+<li><a href="stack.html"><strong>Stack backgrounds</strong><span>Stars drawn over an aurora. Each background is equal, and the list runs from the bottom up.</span></a></li>
+<li><a href="groups.html"><strong>Groups that change together</strong><span>The sky never changes. The two backgrounds of the storm change at the same moment, every six seconds. Swap the storm for a party, and one group fades out while the other fades in.</span></a></li>
+<li><a href="morph.html"><strong>Bend what is beneath</strong><span>The ripples bend the lava lamp and the gradient under them. Morph works with every blend.</span></a></li>
+<li><a href="music.html"><strong>Follow your music</strong><span>Choose a song from your device. The stars never change and follow the treble. The picture beneath them follows the bass, and changes on the big moments of the song.</span></a></li>
+<li><a href="microphone.html"><strong>Follow the room</strong><span>Uses the microphone, if you allow it. The sound is measured on your device and is not recorded.</span></a></li>
+<li><a href="show.html"><strong>A show that runs itself</strong><span>Four styles, a new one every eight seconds.</span></a></li>
+<li><a href="custom-colours.html"><strong>Your own colours</strong><span>Dark, middle and highlight, taken from your brand.</span></a></li>
+<li><a href="colour-cycle.html"><strong>Colours at war</strong><span>Two sets of colours fight over the picture, and the loser comes back in new ones. Choose another way for the colours to change, or a list of your own.</span></a></li>
+<li><a href="weather.html"><strong>Weather over your page</strong><span>The rain falls in front of everything, and the buttons still work: clicks pass straight through.</span></a></li>
+<li><a href="game.html"><strong>Drive it yourself</strong><span>Send your own numbers instead of music. Hold the button to charge, let go for a beat.</span></a></li>
+</ul>
+</main>
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+GrandBackgrounds.start({ groups: [{ backgrounds: [{ effect: "liquid-silk", palette: "ocean", brightness: 35 }] }] });
+</script>
+</body></html>

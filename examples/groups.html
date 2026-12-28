@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Groups that change together — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Groups that change together</h1>
+<p>The sky never changes. The two backgrounds of the storm change at the same moment, every six seconds. Swap the storm for a party, and one group fades out while the other fades in.</p>
+<div class="controls"><button id="next">Change the storm now</button><button id="swap">Bring in the party</button></div>
+<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+  defaultTransition: "fade",
+  groups: [
+    { group: "sky", backgrounds: [{ effect: "galaxy", transition: "never" }] },
+    { group: "storm", every: 6, backgrounds: [
+      { effect: "fog", transparency: 40, effects: ["fog", "aurora", "caustics"] },
+      { effect: "rainstorm", effects: ["rainstorm", "snowstorm", "falling-leaves"] }
+    ] },
+    { group: "party", hidden: true, backgrounds: [{ effect: "confetti" }, { effect: "bubbles" }] }
+  ]
+});
+const next = document.querySelector("#next");
+const swap = document.querySelector("#swap");
+let party = false;
+
+next.addEventListener("click", () =&gt; scene.next("storm"));
+swap.addEventListener("click", () =&gt; {
+  party = !party;
+  scene.hide(party ? "storm" : "party").show(party ? "party" : "storm");
+  next.disabled = party;
+  swap.textContent = party ? "Bring back the storm" : "Bring in the party";
+});</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const scene = GrandBackgrounds.start({
+  defaultTransition: "fade",
+  groups: [
+    { group: "sky", backgrounds: [{ effect: "galaxy", transition: "never" }] },
+    { group: "storm", every: 6, backgrounds: [
+      { effect: "fog", transparency: 40, effects: ["fog", "aurora", "caustics"] },
+      { effect: "rainstorm", effects: ["rainstorm", "snowstorm", "falling-leaves"] }
+    ] },
+    { group: "party", hidden: true, backgrounds: [{ effect: "confetti" }, { effect: "bubbles" }] }
+  ]
+});
+const next = document.querySelector("#next");
+const swap = document.querySelector("#swap");
+let party = false;
+
+next.addEventListener("click", () => scene.next("storm"));
+swap.addEventListener("click", () => {
+  party = !party;
+  scene.hide(party ? "storm" : "party").show(party ? "party" : "storm");
+  next.disabled = party;
+  swap.textContent = party ? "Bring back the storm" : "Bring in the party";
+});
+</script>
+</body></html>

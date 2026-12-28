@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Thirty-one living WebGL wallpapers. Pick a look, set the colours, and copy the configuration.">
+<meta name="author" content="Travis MacDonald">
+<meta name="theme-color" content="#160b27">
+<meta property="og:title" content="Workbench — Grand Backgrounds JS">
+<meta property="og:description" content="Thirty-one living WebGL wallpapers. Pick a look, set the colours, and copy the configuration.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://travisjmac.github.io/grand-backgrounds-js/playground.html">
+<meta property="og:image" content="https://travisjmac.github.io/grand-backgrounds-js/assets/grand-backgrounds-logo.png">
+<title>Workbench — Grand Backgrounds JS</title>
+<link rel="icon" href="assets/grand-backgrounds-icon.png" type="image/png">
+<link rel="stylesheet" href="playground.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body data-site-page="workbench">
+<header class="wall-header">
+  <a class="brand" href="index.html">
+    <img src="assets/grand-backgrounds-logo-web.webp" width="120" height="60" alt="">
+    <span>Grand Backgrounds JS<small>Version 1.1.0 · Home</small></span>
+  </a>
+  <div class="wall-header-actions">
+    <button id="fullscreen-wall" type="button">Fullscreen</button>
+    <button id="toggle-controls" type="button" aria-controls="wall-controls" aria-expanded="true">Hide controls</button>
+  </div>
+</header>
+<main class="wall-panel" id="wall-controls" aria-labelledby="wall-title">
+<p class="wall-eyebrow">WALLPAPER WITH A PULSE</p>
+<h1 id="wall-title">Make some waves.</h1>
+<p class="wall-intro">Thirty-one living backgrounds. Pick a look and it melts into the next. Stack up to six, bend one with another, or play some music and let it lead. Pointer effects start switched off.</p>
+<fieldset class="wall-presets"><legend>Choose a look</legend>
+<button type="button" data-style="liquid-silk" aria-pressed="false"><span class="preset-art" style="--n:0"></span>Liquid Silk</button>
+<button type="button" data-style="aurora" aria-pressed="false"><span class="preset-art" style="--n:1"></span>Aurora</button>
+<button type="button" data-style="ripple-glass" aria-pressed="false"><span class="preset-art" style="--n:2"></span>Ripple Glass</button>
+<button type="button" data-style="ember" aria-pressed="false"><span class="preset-art" style="--n:3"></span>Ember</button>
+<button type="button" data-style="starfield" aria-pressed="false"><span class="preset-art" style="--n:4"></span>Starfield</button>
+<button type="button" data-style="oil-slick" aria-pressed="false"><span class="preset-art" style="--n:5"></span>Oil Slick</button>
+<button type="button" data-style="ink-drop" aria-pressed="false"><span class="preset-art" style="--n:6"></span>Ink Drop</button>
+<button type="button" data-style="caustics" aria-pressed="false"><span class="preset-art" style="--n:7"></span>Caustics</button>
+<button type="button" data-style="lava-lamp" aria-pressed="false"><span class="preset-art" style="--n:8"></span>Lava Lamp</button>
+<button type="button" data-style="frost" aria-pressed="false"><span class="preset-art" style="--n:9"></span>Frost</button>
+<button type="button" data-style="voronoi" aria-pressed="false"><span class="preset-art" style="--n:10"></span>Voronoi</button>
+<button type="button" data-style="circuit" aria-pressed="false"><span class="preset-art" style="--n:11"></span>Circuit</button>
+<button type="button" data-style="kaleidoscope" aria-pressed="false"><span class="preset-art" style="--n:12"></span>Kaleidoscope</button>
+<button type="button" data-style="rain-glass" aria-pressed="false"><span class="preset-art" style="--n:13"></span>Rain Glass</button>
+<button type="button" data-style="galaxy" aria-pressed="false"><span class="preset-art" style="--n:14"></span>Galaxy</button>
+<button type="button" data-style="stained-glass" aria-pressed="false"><span class="preset-art" style="--n:15"></span>Stained Glass</button>
+<button type="button" data-style="magnetic-fields" aria-pressed="false"><span class="preset-art" style="--n:16"></span>Magnetic Fields</button>
+<button type="button" data-style="embers-rising" aria-pressed="false"><span class="preset-art" style="--n:17"></span>Embers Rising</button>
+<button type="button" data-style="truchet" aria-pressed="false"><span class="preset-art" style="--n:18"></span>Truchet</button>
+<button type="button" data-style="neon-city" aria-pressed="false"><span class="preset-art" style="--n:19"></span>Neon City</button>
+<button type="button" data-style="galaxies" aria-pressed="false"><span class="preset-art" style="--n:20"></span>Galaxies</button>
+<button type="button" data-style="rainstorm" aria-pressed="false"><span class="preset-art" style="--n:21"></span>Rainstorm</button>
+<button type="button" data-style="snowstorm" aria-pressed="false"><span class="preset-art" style="--n:22"></span>Snowstorm</button>
+<button type="button" data-style="lightning" aria-pressed="false"><span class="preset-art" style="--n:23"></span>Lightning</button>
+<button type="button" data-style="falling-leaves" aria-pressed="false"><span class="preset-art" style="--n:24"></span>Falling Leaves</button>
+<button type="button" data-style="cherry-blossoms" aria-pressed="false"><span class="preset-art" style="--n:25"></span>Cherry Blossoms</button>
+<button type="button" data-style="fireflies" aria-pressed="false"><span class="preset-art" style="--n:26"></span>Fireflies</button>
+<button type="button" data-style="fog" aria-pressed="false"><span class="preset-art" style="--n:27"></span>Fog</button>
+<button type="button" data-style="bubbles" aria-pressed="false"><span class="preset-art" style="--n:28"></span>Bubbles</button>
+<button type="button" data-style="confetti" aria-pressed="false"><span class="preset-art" style="--n:29"></span>Confetti</button>
+<button type="button" data-style="hearts" aria-pressed="false"><span class="preset-art" style="--n:30"></span>Hearts</button>
+</fieldset>
+<div class="scene" id="scene"></div>
+<div class="wall-actions">
+<button id="surprise-wall" type="button">Surprise me</button>
+<button id="drift-wall" type="button" aria-pressed="false">Let it drift</button>
+<button id="pause-wall" type="button" aria-pressed="false">Pause motion</button>
+<button id="copy-wall" type="button">Copy this look</button>
+<button id="reset-wall" type="button">Reset this look</button>
+</div>
+<p class="wall-status" id="wall-status" role="status"></p>
+<p class="wall-docs"><a href="detailed-config-guide.html">Configuration guide</a></p>
+<button class="wall-source-button" id="open-wall-source" type="button">Source &amp; how it works <span aria-hidden="true">↗</span></button>
+</main>
+<script type="module" src="js/site.js"></script>
+<script type="module" src="js/playground.js"></script>
+<dialog id="wall-source-dialog" aria-labelledby="wall-source-title">
+<header class="source-dialog-header"><div><p class="wall-eyebrow">BEHIND THE BACKGROUND</p><h2 id="wall-source-title">Source &amp; how it works</h2></div><button id="close-wall-source" type="button" aria-label="Close source window">✕</button></header>
+<div class="source-dialog-body">
+<p>Thirty styles use a full-screen triangle and a fragment shader. Galaxies uses its own point renderer and a three-dimensional gravity simulation: thousands of individual stars orbit moving galaxy centres. During close encounters the disks stretch into tidal tails. The camera follows the spreading encounter, and the scene restarts after a full cycle.</p>
+<section><h3>Liquid Silk</h3><p>Six layers of smooth noise form a richer pattern. Feeding that pattern back into its own coordinates bends it into folds: this is called domain warping. Sine waves add ribbons and travelling highlights.</p><p><strong>Try it:</strong> lower Distortion for smoother folds, then raise it to twist the flow.</p></section>
+<section><h3>Aurora</h3><p>Three offset layers of warped coordinates form overlapping luminous curtains with fine filaments.</p><p><strong>Try it:</strong> change Scale to widen or tighten the spacing of the curtains.</p></section>
+<section><h3>Ripple Glass</h3><p>The distance from the centre forms circular waves. Noise and a second crossing wave distort those rings into a watery surface.</p><p><strong>Try it:</strong> set Distortion to zero for clean rings, then increase it to break up their symmetry.</p></section>
+<section><h3>Ember</h3><p>Noise becomes coals, and a slow pulse brightens the centre. Distortion pulls the coals apart; density packs more of them into the frame.</p></section>
+<section><h3>Starfield</h3><p>Layers of stars drift past at different depths, each twinkling on its own clock. Density changes how many stars cross the screen.</p></section>
+<section><h3>Surprise me and drift</h3><p>Surprise me gives the selected background a new look, palette and slider values, and leaves the pointer effect off. Let it drift slowly wanders its distortion, scale and brightness around the values you set. Copy this look puts the current settings in the address bar and on the clipboard.</p></section>
+<section><h3>Stacking and morph</h3><p>Each background is drawn to its own picture. A small second shader joins the pictures from the bottom up. Morph reads the light and dark shapes of one picture and bends whatever is beneath it along them. It works together with any blend mode.</p></section>
+<section><h3>Music</h3><p>The sound is split into bass, mids and treble, and a sudden rise in the bass counts as a beat. Each background has its own strength for bass, mids and treble, and each style uses them in its own way.</p></section>
+<h3>The actual source</h3><p>These are the files running this demo, including their comments. Expand a file to read it or save a copy.</p>
+<details class="wall-source-file" data-source="js/config.js"><summary>Configuration — defaults, hex colours, and presets</summary><a href="js/config.js" download>Save configuration source ↓</a><pre tabindex="0" aria-label="Background configuration source"><code>Open to load source.</code></pre></details>
+<details class="wall-source-file" data-source="js/shaders.js"><summary>Shaders — all thirty-one background effects</summary><a href="js/shaders.js" download>Save shader source ↓</a><pre tabindex="0" aria-label="Wallpaper shader source"><code>Open to load source.</code></pre></details>
+<details class="wall-source-file" data-source="js/compositor.js"><summary>Compositor — blend modes and transitions</summary><a href="js/compositor.js" download>Save compositor source ↓</a><pre tabindex="0" aria-label="Compositor source"><code>Open to load source.</code></pre></details>
+<details class="wall-source-file" data-source="js/audio.js"><summary>Music — bass, mids, treble and beat</summary><a href="js/audio.js" download>Save music source ↓</a><pre tabindex="0" aria-label="Music source"><code>Open to load source.</code></pre></details>
+<details class="wall-source-file" data-source="js/color-cycle.js"><summary>Colour cycling — tug of war, centre and fade</summary><a href="js/color-cycle.js" download>Save colour cycling source ↓</a><pre tabindex="0" aria-label="Colour cycling source"><code>Open to load source.</code></pre></details>
+<details class="wall-source-file" data-source="js/weather.js"><summary>Weather — storms, strikes and their sound</summary><a href="js/weather.js" download>Save weather source ↓</a><pre tabindex="0" aria-label="Weather source"><code>Open to load source.</code></pre></details>
+<details class="wall-source-file" data-source="js/galaxy-simulation.js"><summary>Galaxies — the gravity simulation</summary><a href="js/galaxy-simulation.js" download>Save simulation source ↓</a><pre tabindex="0" aria-label="Galaxy simulation source"><code>Open to load source.</code></pre></details>
+<details class="wall-source-file" data-source="js/page-morph.js"><summary>Page morph — bending the live page</summary><a href="js/page-morph.js" download>Save page morph source ↓</a><pre tabindex="0" aria-label="Page morph source"><code>Open to load source.</code></pre></details>
+<details class="wall-source-file" data-source="js/renderer.js"><summary>Engine — groups, animation, transitions and lifecycle</summary><a href="js/renderer.js" download>Save renderer source ↓</a><pre tabindex="0" aria-label="Wallpaper renderer source"><code>Open to load source.</code></pre></details>
+</div>
+</dialog>
+<script type="module" src="js/source.js"></script>
+</body>
+</html>

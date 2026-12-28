@@ -1,0 +1,20 @@
+/* Page styling for the examples. The library needs none of this. */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; color: #f7f8ff; background: #070816; font: 17px/1.6 system-ui, sans-serif; }
+main { width: min(720px, calc(100% - 32px)); margin: 8vh auto; padding: 28px; border: 1px solid #ffffff22; border-radius: 16px; background: #070816c9; }
+h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.2; }
+a { color: #8fd4ff; }
+.back { margin: 0 0 18px; font-size: 14px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 20px 0; }
+.controls label { display: flex; align-items: center; gap: 10px; }
+.controls audio { max-width: 100%; }
+button, select, input[type=file] { min-height: 42px; max-width: 100%; padding: 8px 14px; border: 1px solid #ffffff44; border-radius: 9px; color: #fff; background: #1b2046; font: inherit; }
+input[type=color] { width: 72px; height: 44px; }
+pre { overflow: auto; padding: 16px; border-radius: 10px; background: #03040e; font-size: 13px; }
+.hero { height: 340px; display: grid; place-content: center; text-align: center; overflow: hidden; border-radius: 14px; margin: 20px 0; }
+.hero h2, .hero p { margin: 0; text-shadow: 0 2px 12px #000; }
+.list { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+.list a { display: block; padding: 14px 16px; border: 1px solid #ffffff22; border-radius: 10px; color: inherit; background: #ffffff0a; text-decoration: none; }
+.list a:hover { border-color: #ffd65a; }
+.list strong { display: block; color: #ffd65a; }

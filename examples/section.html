@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside one section — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Inside one section</h1>
+<p>The background fills only its section and leaves clicks to your content.</p>
+<section id="hero" class="hero"><h2>Your heading</h2><p>Your content sits on top.</p></section>
+<details><summary>The code</summary><pre><code>GrandBackgrounds.start({
+  target: "#hero",
+  groups: [{ backgrounds: [{ effect: "caustics" }] }]
+});</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+GrandBackgrounds.start({
+  target: "#hero",
+  groups: [{ backgrounds: [{ effect: "caustics" }] }]
+});
+</script>
+</body></html>

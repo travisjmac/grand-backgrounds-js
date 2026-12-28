@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bend what is beneath — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Bend what is beneath</h1>
+<p>The ripples bend the lava lamp and the gradient under them. Morph works with every blend.</p>
+<div class="controls"><label>Morph <input id="morph" type="range" min="0" max="100" value="50"></label><label>Blend <select id="blend"></select></label></div>
+<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+  background: "linear-gradient(135deg, #1b1464, #b5179e, #ffb703)",
+  groups: [
+    { backgrounds: [{ effect: "lava-lamp", transparency: 40 }] },
+    { group: "ripples", backgrounds: [
+      { effect: "ripple-glass", transparency: 60, morph: 50, morphType: "provided" }
+    ] }
+  ]
+});
+const blend = document.querySelector("#blend");
+for (const name of GrandBackgrounds.blendModes) blend.add(new Option(name));
+
+blend.addEventListener("change", () =&gt; scene.change("ripples", { blend: blend.value }));
+document.querySelector("#morph").addEventListener("input", event =&gt; {
+  scene.change("ripples", { morph: Number(event.target.value) });
+});</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const scene = GrandBackgrounds.start({
+  background: "linear-gradient(135deg, #1b1464, #b5179e, #ffb703)",
+  groups: [
+    { backgrounds: [{ effect: "lava-lamp", transparency: 40 }] },
+    { group: "ripples", backgrounds: [
+      { effect: "ripple-glass", transparency: 60, morph: 50, morphType: "provided" }
+    ] }
+  ]
+});
+const blend = document.querySelector("#blend");
+for (const name of GrandBackgrounds.blendModes) blend.add(new Option(name));
+
+blend.addEventListener("change", () => scene.change("ripples", { blend: blend.value }));
+document.querySelector("#morph").addEventListener("input", event => {
+  scene.change("ripples", { morph: Number(event.target.value) });
+});
+</script>
+</body></html>

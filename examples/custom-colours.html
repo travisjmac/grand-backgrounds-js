@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your own colours — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Your own colours</h1>
+<p>Dark, middle and highlight, taken from your brand.</p>
+<div class="controls"><input type="color" value="#14092b" aria-label="Dark"><input type="color" value="#7b2ff7" aria-label="Middle"><input type="color" value="#f9f871" aria-label="Highlight"></div>
+<details><summary>The code</summary><pre><code>const pickers = [...document.querySelectorAll("input[type=color]")];
+const colors = () =&gt; pickers.map(picker =&gt; picker.value);
+const scene = GrandBackgrounds.start({
+  groups: [{ group: "brand", backgrounds: [{ effect: "ink-drop", colors: colors() }] }]
+});
+
+pickers.forEach(picker =&gt; picker.addEventListener("input", () =&gt; {
+  scene.change("brand", { colors: colors() });
+}));</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const pickers = [...document.querySelectorAll("input[type=color]")];
+const colors = () => pickers.map(picker => picker.value);
+const scene = GrandBackgrounds.start({
+  groups: [{ group: "brand", backgrounds: [{ effect: "ink-drop", colors: colors() }] }]
+});
+
+pickers.forEach(picker => picker.addEventListener("input", () => {
+  scene.change("brand", { colors: colors() });
+}));
+</script>
+</body></html>

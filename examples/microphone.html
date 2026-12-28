@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow the room — Grand Backgrounds JS example</title><link rel="icon" href="../assets/grand-backgrounds-icon.png"><link rel="stylesheet" href="example.css"></head>
+<body><main>
+<p class="back"><a href="index.html">← Examples</a></p>
+<h1>Follow the room</h1>
+<p>Uses the microphone, if you allow it. The sound is measured on your device and is not recorded.</p>
+<div class="controls"><button id="listen">Start listening</button><span id="message" role="status"></span></div>
+<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+  groups: [{ backgrounds: [{ effect: "voronoi", bass: 60, mid: 30, treble: 20 }] }]
+});
+const message = document.querySelector("#message");
+
+document.querySelector("#listen").addEventListener("click", async () =&gt; {
+  try {
+    const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+    scene.connectAudio(microphone);
+    message.textContent = "Listening.";
+  } catch {
+    message.textContent = "The microphone is not available.";
+  }
+});</code></pre></details>
+</main>
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<script src="../dist/GrandBackgrounds.min.js"></script>
+<script>
+const scene = GrandBackgrounds.start({
+  groups: [{ backgrounds: [{ effect: "voronoi", bass: 60, mid: 30, treble: 20 }] }]
+});
+const message = document.querySelector("#message");
+
+document.querySelector("#listen").addEventListener("click", async () => {
+  try {
+    const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+    scene.connectAudio(microphone);
+    message.textContent = "Listening.";
+  } catch {
+    message.textContent = "The microphone is not available.";
+  }
+});
+</script>
+</body></html>
