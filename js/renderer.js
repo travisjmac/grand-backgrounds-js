@@ -465,7 +465,11 @@ export function createScene(options, styles) {
     prepare(next); // Compile first, so a failure leaves the current picture running.
     const instant = type === 'cut' || duration === 0 || paused || document.hidden || !ready || lost || asleep(layer);
     // Interrupted halfway: carry on from exactly what this background shows now.
-    const still = !instant && layer.change ? drawLayer(layer, hidesScenery(layer, isBare(backingKind()))) : null;
+    let still = null;
+    if (!instant && layer.change) {
+      readScope(0); // This draws outside draw(), possibly before the first frame of a music style.
+      still = drawLayer(layer, hidesScenery(layer, isBare(backingKind())));
+    }
     endChange(layer);
     const previous = layer.picture;
     layer.picture = next; layer.own = own; layer.settings = settings; syncCycle(layer);

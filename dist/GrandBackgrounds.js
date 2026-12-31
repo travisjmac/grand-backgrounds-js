@@ -1,4 +1,4 @@
-/*! Grand Backgrounds JS v1.2.0 | (c) 2026 Travis MacDonald | MIT License
+/*! Grand Backgrounds JS v1.2.1 | (c) 2026 Travis MacDonald | MIT License
  * Galaxies follows the restricted N-body model of the classic galaxy.c screensaver:
  * Uli Siegmund, Harald Backert, Hubert Feyrer. Notice: THIRD_PARTY_NOTICES.md */
 var GrandBackgrounds = (() => {
@@ -3756,7 +3756,7 @@ void main() {
       ...WEATHER_STYLES.includes(getEffect(effect).slug) ? { storm: STORMS[1 + Math.floor(random() * 3)] } : {}
     };
   }
-  var VERSION = "1.2.0";
+  var VERSION = "1.2.1";
   var CDN_BASE = `https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v${VERSION}/`;
   var OWN_COLORS = ["spectrum-bars", "oscilloscope", "falling-blocks", "synthwave", "falling-code", "fire", "pixel-landscape", "plasma", "starfield", ...WEATHER_STYLES, "falling-leaves", "cherry-blossoms", "fireflies", "fog", "bubbles", "confetti", "hearts"];
 
@@ -4467,7 +4467,11 @@ void main() {
       const next = makePicture(style, settings);
       prepare(next);
       const instant = type === "cut" || duration === 0 || paused || document.hidden || !ready || lost || asleep(layer);
-      const still = !instant && layer.change ? drawLayer(layer, hidesScenery(layer, isBare(backingKind()))) : null;
+      let still = null;
+      if (!instant && layer.change) {
+        readScope(0);
+        still = drawLayer(layer, hidesScenery(layer, isBare(backingKind())));
+      }
       endChange(layer);
       const previous = layer.picture;
       layer.picture = next;

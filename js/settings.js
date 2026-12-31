@@ -234,7 +234,7 @@ export function readScene(hash = '') {
   return scene;
 }
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.2.1';
 export const CDN_BASE = `https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v${VERSION}/`;
 /** A scene written as JavaScript, with each short background on its own line. */
 export function formatScene(scene) {

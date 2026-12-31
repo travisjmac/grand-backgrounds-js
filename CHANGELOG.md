@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Fixed an error when a change of style interrupted a running transition into Spectrum Bars or Oscilloscope before its next frame, for example right after `connectAudio()` or `disconnectAudio()`.
+
 ## 1.2.0
 
 - Added 24 old-school backgrounds, including Spectrum Bars, Oscilloscope and Brick Maze, plus optional CRT scanlines.

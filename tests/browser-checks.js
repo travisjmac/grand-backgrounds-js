@@ -177,6 +177,41 @@ await check('spectrum, scope, CRT glass and marquee update in a paused scene', a
     assert(scene.needsDetailedAudio, 'scheduled scope needs the analyser');
   } finally { scene.destroy(); }
 });
+await check('music styles survive a transition being interrupted at any moment', async () => {
+  const styles = ['spectrum-bars', 'oscilloscope', 'copper-bars', 'falling-code', 'scrolling-text', 'synthwave'], problems = [];
+  const context = new AudioContext(), analyser = context.createAnalyser();
+  const attempt = (name, run) => { try { run(); assert(canvas.getContext('webgl2').getError() === 0, 'GPU error'); } catch (error) { problems.push(`${name}: ${error.message}`); } };
+  // `before` runs right before the interruption, with no frame drawn in between.
+  async function interrupt(name, from, to, frames, before = () => {}) {
+    const scene = playing({ effect: from, transition: 'morph', transitionDuration: 4000 });
+    try {
+      assert(!scene.paused, 'scene did not run');
+      scene.setAudio({ bass: 50 });
+      scene.change('wall', { effect: to });
+      for (let frame = 0; frame < frames; frame++) await new Promise(requestAnimationFrame);
+      assert(scene.changing, 'transition ended too early');
+      before(scene);
+      attempt(name, () => scene.change('wall', { effect: 'fog' }));
+      await new Promise(requestAnimationFrame);
+      attempt(`${name}, next draw`, () => scene.resize());
+    } finally { scene.destroy(); }
+  }
+  try {
+    for (const style of styles) {
+      await interrupt(`into ${style}, same frame`, 'aurora', style, 0);
+      await interrupt(`out of ${style}, same frame`, style, 'aurora', 0);
+      await interrupt(`into ${style}, midway`, 'aurora', style, 3);
+      await interrupt(`into ${style}, after connectAudio`, 'aurora', style, 3, scene => scene.connectAudio(analyser));
+      await interrupt(`into ${style}, after disconnectAudio`, 'aurora', style, 3, scene => scene.disconnectAudio());
+    }
+    // A scene that stands still draws at once, so these never pass through a transition.
+    const scene = still({ effect: 'aurora', transition: 'morph' });
+    try {
+      for (const style of styles) for (const [name, act] of [['switch', () => scene.change('wall', { effect: style })], ['connectAudio', () => scene.connectAudio(analyser)], ['draw', () => scene.resize()], ['disconnectAudio', () => scene.disconnectAudio()], ['setAudio', () => scene.setAudio({ spectrum: [50], waveform: [0, 1] })], ['leave', () => scene.change('wall', { effect: 'aurora' })]]) attempt(`paused ${style}, ${name}`, act);
+    } finally { scene.destroy(); }
+  } finally { await context.close(); }
+  assert(!problems.length, `${problems.length} failures: ${problems.join(' | ')}`);
+});
 await check('meter reads a shared analyser without resizing it or losing the original connection', async () => {
   const { startDemoBeat } = await import('../js/demo-beat.js');
   const scene = run(startAny(alone({ effect:'spectrum-bars' })));

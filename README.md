@@ -30,7 +30,7 @@ Created by Travis MacDonald. MIT licensed. No dependencies.
 Paste this before the closing `</body>` tag:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.2.0/dist/GrandBackgrounds.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.2.1/dist/GrandBackgrounds.min.js"></script>
 <script>
   const scene = GrandBackgrounds.start({
     groups: [{ backgrounds: [{ effect: "aurora", palette: "ocean" }] }]
@@ -61,7 +61,7 @@ Name a `target`: a selector or an element that has a height. The background fill
 ### With npm or a bundler
 
 ```sh
-npm install github:travisjmac/grand-backgrounds-js#v1.2.0
+npm install github:travisjmac/grand-backgrounds-js#v1.2.1
 ```
 
 ```js

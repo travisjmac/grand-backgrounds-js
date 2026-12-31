@@ -1,6 +1,6 @@
 {
   "name": "grand-backgrounds-js",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Fifty-five living WebGL 2 backgrounds in one file. Stack up to six, morph and switch them live, and let music drive them. Zero dependencies.",
   "type": "module",
   "main": "./dist/GrandBackgrounds.js",
