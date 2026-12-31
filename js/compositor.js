@@ -8,7 +8,7 @@ export const MAX_BEND = 0.08;
 /** Ways to change from one style to the next. */
 export const TRANSITIONS = Object.freeze(['morph', 'fade', 'dissolve', 'ripple', 'cut']);
 
-const MODES = { normal: 0, screen: 1, add: 2, multiply: 3, overlay: 4, lighten: 5, difference: 6, morph: 7, fade: 8, dissolve: 9, ripple: 10, copy: 11, map: 12, place: 13 };
+const MODES = { normal: 0, screen: 1, add: 2, multiply: 3, overlay: 4, lighten: 5, difference: 6, morph: 7, fade: 8, dissolve: 9, ripple: 10, copy: 11, map: 12, place: 13, crt: 14 };
 
 export const QUAD_VERTEX = `#version 300 es
 in vec2 vertexPosition;
@@ -95,6 +95,16 @@ void main() {
   if (mode == 13) {
     vec2 place = uv * fit.xy + fit.zw;
     pixelColor = place == clamp(place, 0.0, 1.0) ? texture(under, place) : vec4(0.0);
+    return;
+  }
+  if (mode == 14) {
+    vec2 q = uv * 2.0 - 1.0;
+    vec2 sampleAt = uv + q * dot(q,q) * .018 * amount;
+    sampleAt.x += sin(q.y * 23.0 + clock * 4.0) * bending * amount * .004;
+    vec4 picture = texture(under, clamp(sampleAt,0.,1.));
+    float scan = .76 + .24 * cos(gl_FragCoord.y * 2.094395);
+    float edge = max(abs(sampleAt.x-.5),abs(sampleAt.y-.5));
+    pixelColor = vec4(picture.rgb * mix(1.,scan,amount),picture.a) * (1.-smoothstep(.493,.502,edge)*amount);
     return;
   }
   vec4 a = texture(under, uv);
@@ -214,6 +224,13 @@ export function createCompositor(gl) {
       use(under, over, mode, destination, gl.canvas.width, gl.canvas.height);
       gl.uniform1f(uniforms.amount, amount); gl.uniform1f(uniforms.clock, clock);
       gl.uniform1i(uniforms.bare, under ? 0 : 1); gl.uniform1i(uniforms.clearDark, clearDark ? 1 : 0); gl.uniform1f(uniforms.bending, bend);
+      finish();
+    },
+    crt(image, amount, clock, bass) {
+      use(image, null, 'crt', null, gl.canvas.width, gl.canvas.height);
+      gl.uniform1f(uniforms.amount, amount);
+      gl.uniform1f(uniforms.clock, clock);
+      gl.uniform1f(uniforms.bending, bass);
       finish();
     },
     copy(image, destination) { use(image, null, 'copy', destination, gl.canvas.width, gl.canvas.height); finish(); },

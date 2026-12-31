@@ -1,4 +1,4 @@
-import { EFFECTS, getEffect } from './catalog.js';
+import { EFFECTS, getEffect, ordinary } from './catalog.js';
 import { openingScene, randomSettings, readScene } from './settings.js';
 import { mountSceneControls } from './scene-controls.js';
 import { copyText } from './site.js';
@@ -25,6 +25,7 @@ function changed(partial) {
   }
   refresh();
 }
+
 function refresh() {
   if (!controls) return;
   const { selected, hash } = controls, { paused } = scene;
@@ -38,9 +39,18 @@ function refresh() {
 }
 controls = mountSceneControls($('scene'), scene, changed);
 
-document.querySelectorAll('[data-style]').forEach(button => button.addEventListener('click', () => controls.change({ effect: button.dataset.style })));
+$('collection').addEventListener('change', event => {
+  const selected = event.target.value;
+  for (const button of document.querySelectorAll('[data-style]')) {
+    const retro = Boolean(button.querySelector('.retro-art'));
+    button.hidden = selected !== 'all' && (selected === 'retro') !== retro;
+  }
+});
+document.querySelectorAll('[data-style]').forEach(button => button.addEventListener('click', () => {
+  controls.change({ effect: button.dataset.style });
+}));
 $('surprise-wall').addEventListener('click', () => {
-  const others = EFFECTS.filter(({ slug }) => slug !== controls.selected.effect), { slug } = others[Math.floor(Math.random() * others.length)];
+  const others = EFFECTS.filter(({ slug }) => ordinary(slug) && slug !== controls.selected.effect), { slug } = others[Math.floor(Math.random() * others.length)];
   controls.change({ ...randomSettings(slug), effect: slug });
 });
 $('drift-wall').addEventListener('click', event => {

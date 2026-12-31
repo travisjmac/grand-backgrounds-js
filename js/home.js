@@ -1,4 +1,4 @@
-import { EFFECTS, getEffect } from './catalog.js';
+import { EFFECTS, getEffect, ordinary } from './catalog.js';
 import { hasScene, openingScene, randomSettings, readScene } from './settings.js';
 import { mountSceneControls } from './scene-controls.js';
 import { copyText } from './site.js';
@@ -11,6 +11,12 @@ let dragging = null, controls = null;
 const scene = start({ ...openingScene(location.hash), onEffectChange() { controls?.sync(); sync(); } });
 
 for (const item of EFFECTS) {
+  if (item.slug === 'spectrum-bars') {
+    const heading = document.createElement('h3');
+    heading.textContent = 'Old school';
+    heading.style.gridColumn = '1 / -1';
+    $('styles-grid').append(heading);
+  }
   const button = document.createElement('button');
   button.className = 'style-choice'; button.dataset.style = item.slug;
   const title = document.createElement('strong'); title.textContent = item.name;
@@ -37,7 +43,8 @@ controls = mountSceneControls($('scene'), scene, sync);
 $('reset-home').addEventListener('click', () => controls.load({ groups: [{ backgrounds: [{ effect: controls.selected.effect }] }] }));
 $('pause-home').addEventListener('click', () => { if (scene.paused) scene.resume(); else scene.pause(); sync(); });
 $('random-home').addEventListener('click', () => {
-  const { slug } = EFFECTS[Math.floor(Math.random() * EFFECTS.length)];
+  const pool = EFFECTS.filter(({ slug }) => ordinary(slug));
+  const { slug } = pool[Math.floor(Math.random() * pool.length)];
   controls.change({ ...randomSettings(slug), effect: slug });
 });
 $('copy-home').addEventListener('click', async event => {

@@ -4,9 +4,13 @@
 <body><main>
 <p class="back"><a href="index.html">← Examples</a></p>
 <h1>Follow your music</h1>
-<p>Choose a song from your device. The stars never change and follow the treble. The picture beneath them follows the bass, and changes on the big moments of the song.</p>
+<p>Choose local audio to see the low notes on the left and the high notes on the right. Switch to the wave to follow the live signal. Your file stays here.</p>
+<div class="controls"><button id="bars">Spectrum bars</button><button id="scope">Oscilloscope</button><button id="both">Both</button><button id="show">Changing scene</button></div>
 <div class="controls"><input id="file" type="file" accept="audio/*" aria-label="Choose a song"><audio id="player" controls></audio></div>
-<details><summary>The code</summary><pre><code>const scene = GrandBackgrounds.start({
+<p id="status" role="status"></p>
+<details><summary>The code</summary><pre><code>import "../js/mp3-player.js";
+
+const oldScene = {
   defaultBass: 60, defaultMid: 30, defaultTreble: 20,
   groups: [
     { group: "wall", moments: true, every: 40, backgrounds: [{ effect: "magnetic-fields" }] },
@@ -14,21 +18,43 @@
       { effect: "starfield", blend: "add", transition: "never", bass: 0, treble: 80 }
     ] }
   ]
-});
-const player = document.querySelector("#player");
+};
+const meters = mode => ({ groups: [{ backgrounds: [
+  ...(mode === 'scope' ? [] : [{ effect: 'spectrum-bars' }]),
+  ...(mode === 'bars' ? [] : [{ effect: 'oscilloscope', blend: 'screen' }])
+] }] });
+const scene = GrandBackgrounds.start(meters('bars'));
+for (const mode of ['bars','scope','both','show']) {
+  document.getElementById(mode).onclick = () => scene.set({
+    defaultBass: null, defaultMid: null, defaultTreble: null,
+    ...(mode === 'show' ? oldScene : meters(mode))
+  });
+}
+const player = window.GrandMusicPlayer({ audio: document.querySelector("#player") });
+const status = document.querySelector("#status");
 
-document.querySelector("#file").addEventListener("change", event =&gt; {
+document.querySelector("#file").addEventListener("change", async event =&gt; {
   const [file] = event.target.files;
+  event.target.value = "";
   if (!file) return;
-  player.src = URL.createObjectURL(file);
-  player.play();
-  scene.connectAudio(player);
+  scene.connectAudio(player.audio);
+  try {
+    if (await player.play(file)) status.textContent = file.name;
+  } catch (error) {
+    status.textContent = error.name === "NotAllowedError" ? "Press Play to start." : "Choose a playable audio file.";
+  }
+});
+window.addEventListener("pagehide", event =&gt; {
+  if (!event.persisted) player.clear();
+});
 });</code></pre></details>
 </main>
-<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js -->
+<!-- On your own site, use https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.2.0/dist/GrandBackgrounds.min.js -->
 <script src="../dist/GrandBackgrounds.min.js"></script>
-<script>
-const scene = GrandBackgrounds.start({
+<script type="module">
+import "../js/mp3-player.js";
+
+const oldScene = {
   defaultBass: 60, defaultMid: 30, defaultTreble: 20,
   groups: [
     { group: "wall", moments: true, every: 40, backgrounds: [{ effect: "magnetic-fields" }] },
@@ -36,15 +62,34 @@ const scene = GrandBackgrounds.start({
       { effect: "starfield", blend: "add", transition: "never", bass: 0, treble: 80 }
     ] }
   ]
-});
-const player = document.querySelector("#player");
+};
+const meters = mode => ({ groups: [{ backgrounds: [
+  ...(mode === 'scope' ? [] : [{ effect: 'spectrum-bars' }]),
+  ...(mode === 'bars' ? [] : [{ effect: 'oscilloscope', blend: 'screen' }])
+] }] });
+const scene = GrandBackgrounds.start(meters('bars'));
+for (const mode of ['bars','scope','both','show']) {
+  document.getElementById(mode).onclick = () => scene.set({
+    defaultBass: null, defaultMid: null, defaultTreble: null,
+    ...(mode === 'show' ? oldScene : meters(mode))
+  });
+}
+const player = window.GrandMusicPlayer({ audio: document.querySelector("#player") });
+const status = document.querySelector("#status");
 
-document.querySelector("#file").addEventListener("change", event => {
+document.querySelector("#file").addEventListener("change", async event => {
   const [file] = event.target.files;
+  event.target.value = "";
   if (!file) return;
-  player.src = URL.createObjectURL(file);
-  player.play();
-  scene.connectAudio(player);
+  scene.connectAudio(player.audio);
+  try {
+    if (await player.play(file)) status.textContent = file.name;
+  } catch (error) {
+    status.textContent = error.name === "NotAllowedError" ? "Press Play to start." : "Choose a playable audio file.";
+  }
+});
+window.addEventListener("pagehide", event => {
+  if (!event.persisted) player.clear();
 });
 </script>
 </body></html>

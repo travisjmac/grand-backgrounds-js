@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   galaxyMax: 3,
   transition: 'morph',  // How it goes from one effect to another. 'never' keeps the effect when its group changes.
   transitionDuration: 1600, // Milliseconds.
-  effects: null,        // What an automatic change picks from. Null means every style.
+  effects: null,        // null uses the automatic pool; explicit lists can request any style.
   order: 'sequence',    // Or 'shuffle'.
   vary: false,          // Pick new colours and slider values with each automatic change as well.
   hidden: false,        // A hidden background keeps its place and settings but is not drawn.
@@ -96,4 +96,6 @@ export const EFFECT_DEFAULTS = Object.freeze([
   { zoom: 1, density: 1.2, distortion: 0.6 },
   { zoom: 1, density: 1.2, distortion: 0.6 },
   { zoom: 1, density: 1.2, distortion: 0.6 },
+  // Old-school styles share a neutral coordinate system.
+  ...Array.from({ length: 24 }, () => ({ zoom: 1, density: 1, distortion: 1 })),
 ]);

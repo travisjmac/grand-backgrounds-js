@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Added 24 old-school backgrounds, including Spectrum Bars, Oscilloscope and Brick Maze, plus optional CRT scanlines.
+- Added detailed audio input, effect and scene `needsDetailedAudio` flags and local playback in the music example.
+
 ## 1.1.0
 
 First public release.

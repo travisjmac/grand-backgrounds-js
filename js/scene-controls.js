@@ -2,6 +2,7 @@
 // setting; the controls show one background at a time and change that one.
 import { EFFECTS, getEffect } from './catalog.js';
 import { COLOR_PRESETS, DEFAULT_SETTINGS, MUSIC_MIX } from './config.js';
+import './mp3-player.js';
 import { startDemoBeat } from './demo-beat.js';
 import { BANDS, FIELDS, GALAXY_LIMITS, MAX_COLORS, MAX_LAYERS, STORMS, TRIGGERS, WEATHER_STYLES, formatScene, isHex, makeSnippet, sceneHash } from './settings.js';
 import { CHOICES, CYCLES, CYCLE_COLORS, CYCLE_TIMINGS, TIMINGS, timingOf, triggersFor } from './setting-help.js';
@@ -26,6 +27,7 @@ const TEMPLATE = `
     <button type="button" class="button" id="layer-remove">Remove</button>
   </div>
 </div>
+<label id="marquee-row" hidden>Message<input id="marquee-text" type="text" maxlength="256" placeholder="Page title"></label>
 <div class="scene-row">
   <label>Style<select id="effect">${EFFECTS.map(({ slug, name }) => `<option value="${slug}">${name}</option>`).join('')}</select></label>
   ${choice('palette')}${choice('blend')}${range('transparency')}
@@ -73,6 +75,7 @@ const TEMPLATE = `
 </details>
 <details class="over secondary-control"><summary>Whole scene</summary>
   <div class="scene-row">
+    <label><span>CRT scanlines <output id="crt-level">0</output></span><input id="scanlines" type="range" min="0" max="100" value="0"></label>
     <label>Background<select id="backing"><option value="">Dark</option><option value="target">The page’s own</option><option value="none">None: mix with the page</option><option value="own">Picture, video, colour or gradient</option></select></label>
     <label class="wide" id="backing-own">Address or CSS<input id="backing-value" type="text" spellcheck="false" placeholder="photo.jpg, clip.mp4, #203040, linear-gradient(...)"></label>
     <label>Place it<select id="position"><option value="behind">Behind the page</option><option value="above">Above the page (clicks pass through)</option></select></label>
@@ -90,7 +93,8 @@ export function mountSceneControls(root, scene, onChange) {
   root.innerHTML = TEMPLATE;
   const $ = id => root.querySelector(`#${id}`);
   const say = text => { $('scene-status').textContent = text; };
-  let selected = scene.backgrounds[0], beat = null, fileUrl = null, meterFrame = 0;
+  let selected = scene.backgrounds[0], beat = null, meterFrame = 0;
+  const player = window.GrandMusicPlayer({ audio: $('music-player') });
 
   const groupOf = layer => scene.groups.find(({ group }) => group === layer.group);
   /** Move one step within the group, or move the whole group when it is at its edge. */
@@ -180,6 +184,10 @@ export function mountSceneControls(root, scene, onChange) {
       const key = field.dataset.setting; field.value = String(settings[key]);
       if (field.type === 'range') $(`${key}-value`).value = String(Math.round(settings[key]));
     }
+    $('marquee-text').placeholder = selected.effect === 'scrolling-text' ? 'Page title' : 'Bouncing emblem';
+    $('marquee-row').hidden = !['scrolling-text','bouncing-logo'].includes(selected.effect);
+    if (document.activeElement !== $('marquee-text')) $('marquee-text').value = settings.text || '';
+    $('crt-level').value = $('scanlines').value = String(whole.scanlines || 0);
     $('galaxy-row').hidden = selected.effect !== 'galaxies'; $('galaxyMin').value = String(settings.galaxyMin); $('galaxyMax').value = String(settings.galaxyMax);
     $('timing').value = timingOf(group);
     $('transitionDuration').value = String(settings.transitionDuration); $('transitionDuration-value').value = `${(settings.transitionDuration / 1000).toFixed(1)} s`; $('transitionDuration').disabled = ['cut', 'never'].includes(settings.transition);
@@ -199,6 +207,8 @@ export function mountSceneControls(root, scene, onChange) {
   function change(partial) { selected.set(partial); changed(partial); }
   function changeScene(partial) { scene.set(partial); changed(); }
 
+  $('marquee-text').addEventListener('input', event => change({ text: event.target.value || null }));
+  $('scanlines').addEventListener('input', event => changeScene({ scanlines: Number(event.target.value) }));
   $('effect').addEventListener('change', event => change({ effect: event.target.value }));
   for (const field of root.querySelectorAll('[data-setting]')) field.addEventListener(field.type === 'range' ? 'input' : 'change', () => {
     const key = field.dataset.setting, value = field.type === 'range' ? Number(field.value) : field.value;
@@ -264,7 +274,7 @@ export function mountSceneControls(root, scene, onChange) {
   }
   function stopMusic() {
     beat?.stop(); beat = null;
-    $('music-player').pause(); $('music-player').hidden = true;
+    player.clear(); player.audio.hidden = true;
     scene.disconnectAudio(); showMeters(false);
     $('music-demo').textContent = '▶ Play demo beat';
   }
@@ -283,13 +293,17 @@ export function mountSceneControls(root, scene, onChange) {
     event.target.value = '';
     if (!file) return;
     stopMusic();
-    const player = $('music-player');
-    if (fileUrl) URL.revokeObjectURL(fileUrl);
-    fileUrl = URL.createObjectURL(file); player.src = fileUrl; player.hidden = false;
-    try { listen(player); await player.play(); say(`Playing ${file.name}. The file stays on this device.`); }
-    catch (error) { stopMusic(); say('That file could not be played. Try an MP3, M4A, OGG or WAV file.'); console.error('Grand Backgrounds JS:', error); }
+    player.audio.hidden = false;
+    try {
+      listen(player.audio);
+      if (await player.play(file)) say(`Playing ${file.name}. The file stays on this device.`);
+    } catch (error) {
+      if (error.name === 'NotAllowedError') { say('Press Play to start the song.'); return; }
+      stopMusic();
+      say('That file could not be played. Try an MP3, M4A, OGG or WAV file.');
+    }
   });
-  window.addEventListener('pagehide', event => { if (!event.persisted) { showMeters(false); beat?.stop(); if (fileUrl) URL.revokeObjectURL(fileUrl); } });
+  window.addEventListener('pagehide', event => { if (!event.persisted) { showMeters(false); beat?.stop(); player.clear(); } });
 
   const cleared = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), ...TRIGGERS, 'palette', 'colors'].map(key => [`default${key[0].toUpperCase()}${key.slice(1)}`, null]));
   sync();
@@ -301,7 +315,7 @@ export function mountSceneControls(root, scene, onChange) {
     get snippet() { return makeSnippet(scene.getConfig()); },
     /** Show another scene, such as one from a share link. */
     load(next) {
-      scene.set({ background: null, position: 'behind', clearDark: false, quality: 100, ...cleared, ...next });
+      scene.set({ background: null, position: 'behind', clearDark: false, scanlines: 0, quality: 100, ...cleared, ...next });
       $('backing').value = ''; $('backing-value').value = ''; [selected] = scene.backgrounds; changed();
     },
   };

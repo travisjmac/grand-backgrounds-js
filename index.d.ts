@@ -3,7 +3,13 @@ export type EffectName =
   | 'caustics' | 'lava-lamp' | 'frost' | 'voronoi' | 'circuit' | 'kaleidoscope' | 'rain-glass'
   | 'galaxy' | 'stained-glass' | 'magnetic-fields' | 'embers-rising' | 'truchet' | 'neon-city' | 'galaxies'
   | 'rainstorm' | 'snowstorm' | 'lightning' | 'falling-leaves' | 'cherry-blossoms'
-  | 'fireflies' | 'fog' | 'bubbles' | 'confetti' | 'hearts';
+  | 'fireflies' | 'fog' | 'bubbles' | 'confetti' | 'hearts'
+  | 'spectrum-bars' | 'oscilloscope' | 'pipes' | 'bouncing-curves'
+  | 'brick-maze' | 'ribbons' | 'scrolling-text' | 'plasma'
+  | 'fire' | 'metaballs' | 'rotozoomer' | 'copper-bars'
+  | 'wireframe' | 'falling-code' | 'tv-static' | 'bouncing-logo'
+  | 'synthwave' | 'pixel-starfield' | 'pixel-landscape' | 'falling-blocks'
+  | 'fractal-zoom' | 'game-of-life' | 'looping-curves' | 'strange-attractors';
 export type StormName = 'off' | 'light' | 'steady' | 'heavy';
 export type PaletteName = 'original' | 'sunset' | 'ocean' | 'forest' | 'candy' | 'ember';
 export type BlendMode = 'screen' | 'add' | 'normal' | 'multiply' | 'overlay' | 'lighten' | 'difference';
@@ -43,6 +49,7 @@ export interface ColorCycle {
 }
 /** The settings of one background. Every number without a note runs from 0 to 100. */
 export interface Settings {
+  text?: string;
   /** How it mixes with what is beneath it. Default "screen". */
   blend: BlendMode;
   /** 0 is solid and 100 is invisible. Default 0. */
@@ -138,6 +145,8 @@ export interface Picture {
 export type Backing = string | Picture['source'] | Picture | null;
 
 export interface SceneSettings {
+  /** Whole-scene CRT filter, 0 to 100. Default 0. */
+  scanlines?: number;
   background?: Backing;
   /** Behind the page's content, or above it with clicks passing through. Default "behind". */
   position?: 'behind' | 'above';
@@ -200,6 +209,7 @@ export interface Scene {
   readonly changing: boolean;
   readonly sounding: boolean;
   /** 0 to 100 each. */
+  readonly needsDetailedAudio: boolean;
   readonly audioLevels: AudioLevels;
   /** Everything needed to start the same scene again. */
   getConfig(): Config;
@@ -218,7 +228,12 @@ export interface Scene {
   set(settings: SceneSettings & Defaults & { groups?: GroupOptions[] }): this;
   connectAudio(source: AudioSource): this;
   /** Your own levels, 0 to 100. A beat above 80 counts as a beat. */
-  setAudio(levels: Partial<AudioLevels> | null): this;
+  setAudio(levels: Partial<AudioLevels> & {
+    /** Low to high, 0 to 100. Resampled to 64 bands. */
+    spectrum?: ArrayLike<number>;
+    /** Signed PCM samples, -1 to 1. */
+    waveform?: ArrayLike<number>;
+  } | null): this;
   disconnectAudio(): this;
   /** Rain, wind and thunder for the storm styles on screen. Call it from a click. */
   playSound(options?: { volume?: number }): this;
@@ -233,7 +248,7 @@ export interface Scene {
 
 /** Start a scene. */
 export function start(options?: StartOptions): Scene;
-export const effects: ReadonlyArray<{ readonly slug: EffectName; readonly name: string; readonly description: string }>;
+export const effects: ReadonlyArray<{ readonly slug: EffectName; readonly name: string; readonly description: string; readonly needsDetailedAudio: boolean }>;
 export const palettes: ReadonlyArray<PaletteName>;
 export const blendModes: ReadonlyArray<BlendMode>;
 export const morphTypes: ReadonlyArray<MorphType>;

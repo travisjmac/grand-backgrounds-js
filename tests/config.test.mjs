@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { DETAILS, createScope, readSamples } from '../js/scope.js';
+import { ordinary } from '../js/catalog.js';
 import assert from 'node:assert/strict';
 import { readFile, readdir, access } from 'node:fs/promises';
 import { BLEND_MODES, TRANSITIONS } from '../js/compositor.js';
@@ -8,7 +10,7 @@ import { EFFECTS, getEffect } from '../js/catalog.js';
 import { createSpeedGuard } from '../js/page-morph.js';
 import { BANDS, FIELDS, MAX_LAYERS, MORPH_TYPES, VERSION, compactScene, defaultSettings, engineOptions, formatScene, makeSnippet, mergeSettings, openingScene, randomSettings, readDefaults, readScene, readSettings, readTriggers, resolveSettings, sceneHash } from '../js/settings.js';
 
-const PLAIN = { position: 'behind', clearDark: false, quality: 100 };
+const PLAIN = { position: 'behind', clearDark: false, scanlines: 0, quality: 100 };
 const one = background => ({ groups: [{ backgrounds: [background] }] });
 const link = data => `#scene=${encodeURIComponent(JSON.stringify(data))}`;
 
@@ -47,6 +49,9 @@ test('nonsense in a share link is left out', () => {
 test('copied code is complete, runs, says only what was changed and cannot be broken out of', () => {
   const scene = { ...PLAIN, defaultBass: 60, background: '</script><script>alert(1)</script>', groups: [{ group: 'my "sky"', every: 12, backgrounds: [{ effect: 'aurora', speed: 50, palette: 'ocean', bass: 60 }, { effect: 'fog', transparency: 40 }] }] };
   const code = makeSnippet(scene);
+  const bars = { groups: [{ backgrounds: [{ effect: 'spectrum-bars' }] }] };
+  assert.ok(makeSnippet(bars).includes(`@v${VERSION}/dist/GrandBackgrounds.min.js`));
+  assert.ok(makeSnippet(bars, '/custom/').includes('/custom/dist/GrandBackgrounds.min.js'));
   assert.ok(code.startsWith(`<script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v${VERSION}/dist/GrandBackgrounds.min.js"></script>`));
   assert.equal(code.match(/<\/script>/g).length, 2); assert.equal(code.match(/<script/g).length, 2);
   let given; const body = code.slice(code.lastIndexOf('<script>') + 8, code.lastIndexOf('</script>'));
@@ -167,7 +172,7 @@ test('bending the page steps down to an eighth and then off, and never back up',
   assert.deepEqual(run([[60, 8], [40, 1.5], [60, 9]]), [0, []], 'one slow patch is forgiven'); assert.deepEqual(run([[8, 8]]), [2, [1, 2]]);
 });
 test('each importable effect contains one shader, with no dependency on the combined shader catalogue', async () => {
-  assert.equal(EFFECTS.length, 31);
+  assert.equal(EFFECTS.length, 55);
   for (const effect of EFFECTS) {
     const source = await readFile(new URL(`../effects/${effect.slug}.js`, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /effectMode|shaders\.js/);
@@ -189,7 +194,7 @@ test('all static page resources and local page links exist', async () => {
     }
   }
   const files = await readdir(new URL('../effects/', import.meta.url));
-  assert.equal(files.filter(file => file.endsWith('.js')).length, 31);
+  assert.equal(files.filter(file => file.endsWith('.js')).length, EFFECTS.length);
 });
 
 test('the version is the same everywhere, and nothing points at the old repository name',async()=>{
@@ -206,9 +211,50 @@ test('the single file works as a plain script and as a module, and lists every s
   const names=EFFECTS.map(({slug})=>slug);
   for(const file of ['GrandBackgrounds.js','GrandBackgrounds.min.js']) {
     const library=new Function(`${await readFile(new URL(`../dist/${file}`,import.meta.url),'utf8')};return GrandBackgrounds;`)();
+    for (const effect of library.effects) {
+      assert.equal(effect.needsDetailedAudio, DETAILS.includes(effect.slug));
+    }
     assert.deepEqual(library.effects.map(({slug})=>slug),names); assert.equal(library.version,VERSION); assert.equal(typeof library.start,'function');
   }
-  for(const file of ['GrandBackgrounds.mjs','GrandBackgrounds.min.mjs']) assert.equal((await import(`../dist/${file}`)).effects.length,31);
+  for(const file of ['GrandBackgrounds.mjs','GrandBackgrounds.min.mjs']) assert.equal((await import(`../dist/${file}`)).effects.length,EFFECTS.length);
   const types=await readFile(new URL('../index.d.ts',import.meta.url),'utf8');
   for(const name of [...names,...BLEND_MODES,...TRANSITIONS,...MORPH_TYPES]) assert.ok(types.includes(`'${name}'`),`${name} missing from index.d.ts`);
+});
+
+test('scope input keeps signed samples separate from percent bands and reuses storage', () => {
+  const scope = createScope();
+  const source = [0, 100];
+  const spectrum = readSamples(source, 64);
+  source.fill(0);
+  const waveform = readSamples([-1, 1], 256, true);
+  scope.update(0, { spectrum, waveform }, {});
+  assert.equal(scope.bands[0], 0);
+  assert.equal(scope.bands[63], 1);
+  assert.equal(scope.wave[0], -1);
+  assert.equal(scope.wave[255], 1);
+  const silence = { bass: 0, mid: 0, treble: 0 };
+  scope.update(.1, {}, silence);
+  assert.equal(scope.bands[63], 0);
+  assert.equal(scope.peaks[63], 1);
+  assert.ok(scope.wave.every(v => v === 0));
+  for (let i = 0; i < 10; i++) scope.update(.1, {}, silence);
+  assert.ok(scope.peaks[63] < .6);
+  scope.update(1, { paused: true }, silence);
+  assert.ok(scope.bands.every(v => v >= 0 && v <= .26));
+  assert.ok(scope.bands.some(v => v > .1));
+  scope.update(0, {}, { bass: 1, mid: .5, treble: 0 });
+  assert.equal(scope.bands[0], 1);
+  assert.equal(scope.bands[63], 0);
+});
+test('the retro collection keeps stable IDs, safe automatic choices and scene links', () => {
+  assert.equal(getEffect(30).slug, 'hearts');
+  const special = EFFECTS.filter(({ slug }) => !ordinary(slug)).map(item => item.slug);
+  assert.deepEqual(special,['scrolling-text','tv-static','bouncing-logo']);
+  assert.equal(defaultSettings('spectrum-bars').bass,50);
+  assert.equal(defaultSettings('oscilloscope').treble,50);
+  assert.equal(defaultSettings('plasma').bass,0);
+  assert.equal(readScene(link({ ...one({effect:'oscilloscope'}), scanlines:300 })).scanlines,100);
+  const scene = { ...PLAIN, scanlines:32, ...one({ effect:'scrolling-text', text:'Hello <there> & goodbye' }) };
+  assert.deepEqual(readScene(sceneHash(scene)),scene);
+  assert.ok(!makeSnippet(scene).includes('<there>'));
 });

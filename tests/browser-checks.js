@@ -1,4 +1,5 @@
-import { EFFECTS } from '../js/catalog.js';
+import '../js/mp3-player.js';
+import { EFFECTS, ordinary } from '../js/catalog.js';
 const host = document.getElementById('host');
 const results = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -76,7 +77,7 @@ await check('reduced-motion initialization', async () => {
   const scene = startAny(alone({ effect: 'aurora' }));
   assert(scene.paused === matchMedia('(prefers-reduced-motion: reduce)').matches, 'motion preference ignored'); scene.destroy();
 });
-await check('one background can show all 31 styles in turn', async () => {
+await check('one background can show all 55 styles in turn', async () => {
   const seen = [], scene = still({}, { onEffectChange: (background, own) => seen.push(own === scene && background.effect) });
   try {
     let before = picture();
@@ -146,12 +147,58 @@ await check('mistakes are refused with a reason and the picture carries on', asy
     assert(scene.backgrounds.length === 1 && scene.backgrounds[0].effect === 'liquid-silk' && apart(before, picture()) < 0.01, 'a refused call changed the scene');
   } finally { scene.destroy(); }
 });
+await check('spectrum, scope, CRT glass and marquee update in a paused scene', async () => {
+  const scene = still({ effect: 'spectrum-bars' });
+  try {
+    assert(scene.needsDetailedAudio, 'spectrum must request analyser data');
+    const idle = picture();
+    scene.setAudio({ spectrum: [0,0] });
+    const silent = picture();
+    assert(apart(idle,silent) > 1, 'a silent source still shows the demo swell');
+    scene.setAudio({ spectrum: [90,70,30,50] });
+    assert(apart(silent,picture()) > 6, 'spectrum heights ignored');
+    scene.change('wall', { effect: 'oscilloscope' });
+    assert(scene.needsDetailedAudio, 'scope must request analyser data');
+    const flat = picture();
+    scene.setAudio({ waveform: [0,.8,-.8,.6,-.5,0] });
+    assert(apart(flat,picture()) > 1, 'waveform input ignored');
+    scene.change('wall', { effect:'scrolling-text', text:'ABC' });
+    const before = picture();
+    scene.change('wall', { text:'XYZ' });
+    assert(apart(before,picture()) > .5, 'message did not change');
+    const clean = picture();
+    scene.set({ scanlines:80 });
+    assert(scene.getConfig().scanlines === 80 && apart(clean,picture()) > .4,'scene filter not applied');
+    scene.set({ scanlines:0 });
+    assert(apart(clean,picture()) < .01,'scanlines failed to switch off');
+    scene.change('wall', { effect: 'aurora' });
+    assert(!scene.needsDetailedAudio, 'ordinary styles only need levels');
+    scene.change('wall', { effects: ['aurora', 'oscilloscope'] });
+    assert(scene.needsDetailedAudio, 'scheduled scope needs the analyser');
+  } finally { scene.destroy(); }
+});
+await check('meter reads a shared analyser without resizing it or losing the original connection', async () => {
+  const { startDemoBeat } = await import('../js/demo-beat.js');
+  const scene = run(startAny(alone({ effect:'spectrum-bars' })));
+  const beat = startDemoBeat(.5);
+  const meter = beat.node.context.createAnalyser();
+  meter.fftSize = 1024;
+  beat.node.connect(meter);
+  try {
+    scene.connectAudio(meter);
+    await until(() => scene.audioLevels.bass > 10, 'no bass from shared input');
+    assert(meter.fftSize === 1024,'changed host FFT size');
+    scene.disconnectAudio();
+    const bins = new Uint8Array(meter.frequencyBinCount);
+    await until(() => { meter.getByteFrequencyData(bins); return bins.some(x => x > 80); }, 'host stopped working');
+  } finally { beat.node.disconnect(meter); beat.stop(); scene.destroy(); }
+});
 await check('every style answers to music, and ignores it at strength 0', async () => {
   const scene = still({});
   try {
     for (const { slug } of effects) {
-      scene.setAudio(null).change('wall', { effect: slug, bass: null, mid: null, treble: null }); const quiet = picture();
-      scene.setAudio({ bass: 100, mid: 100, treble: 100, beat: 100 }); assert(apart(quiet, picture()) < 0.01, `${slug} reacted with every strength at 0`);
+      scene.setAudio(null).change('wall', { effect: slug, bass: 0, mid: 0, treble: 0 }); const quiet = picture();
+      scene.setAudio({ bass: 100, mid: 100, treble: 100, beat: 100, waveform: [0,1,-1,0] }); assert(apart(quiet, picture()) < 0.01, `${slug} reacted with every strength at 0`);
       scene.change('wall', { bass: 60, mid: 30, treble: 20 }); assert(apart(quiet, picture()) > 0.1, `${slug} ignored the music`);
     }
   } finally { scene.destroy(); }
@@ -200,7 +247,10 @@ await check('a group changes on the drop of a song, not during its build-up', as
   } finally { beat.stop(); scene.destroy(); }
 });
 await check('a group changes by itself after seconds, at random times, and when told to', async () => {
-  const scene = run(startAny({ target: canvas, defaultTransition: 'cut', groups: [{ group: 'timed', every: 1, backgrounds: [{ effect: 'frost', effects: ['frost', 'circuit'] }] }, { group: 'mine', backgrounds: [{ effect: 'aurora', order: 'shuffle', vary: true }, { effect: 'bubbles', transition: 'never' }] }] }));
+  // Avoid a random collision with the timed group's only alternative.
+  // The renderer correctly skips styles already visible in another group.
+  const choices=EFFECTS.filter(({slug})=>ordinary(slug) && slug!=='frost').map(({slug})=>slug);
+  const scene = run(startAny({ target: canvas, defaultTransition: 'cut', groups: [{ group: 'timed', every: 1, backgrounds: [{ effect: 'frost', effects: ['frost', 'circuit'] }] }, { group: 'mine', backgrounds: [{ effect: 'aurora', effects: choices, order: 'shuffle', vary: true }, { effect: 'bubbles', transition: 'never' }] }] }));
   const now = name => scene.groups.find(({ group }) => group === name).backgrounds.map(({ effect }) => effect);
   try {
     await until(() => now('timed')[0] === 'circuit', 'timer did not fire'); assert(now('mine')[0] === 'aurora', 'a group without a trigger changed');
@@ -322,14 +372,17 @@ await check('an audio element playing a file reaches the picture, twice over', a
   text(0, 'RIFF'); view.setUint32(4, 36 + count * 2, true); text(8, 'WAVEfmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
   view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true); text(36, 'data'); view.setUint32(40, count * 2, true);
   for (let index = 0; index < count; index++) view.setInt16(44 + index * 2, 26000 * Math.sin(index / rate * Math.PI * 160) * Math.exp(-((index / rate) % 0.5) * 8), true);
-  const player = new Audio(URL.createObjectURL(new Blob([view], { type: 'audio/wav' }))); player.loop = true;
+  const player = window.GrandMusicPlayer();
+  const file = new File([view], 'pulse.wav', { type: 'audio/wav' });
+  player.audio.loop = true;
   try {
     // The second background proves that one player can be reused after destroy().
     for (let round = 0; round < 2; round++) {
-      const background = playing({ effect: 'ember' }, { audio: player });
-      try { await player.play(); await until(() => background.audioLevels.bass > 0.3, `no bass from the file, round ${round + 1}`); } finally { background.destroy(); }
+      const background = playing({ effect: 'ember' }, { audio: player.audio });
+      try { await player.play(file); await until(() => background.audioLevels.bass > 0.3, `no bass from the file, round ${round + 1}`); } finally { background.destroy(); }
     }
-  } finally { player.pause(); URL.revokeObjectURL(player.src); }
+  } finally { player.clear(); }
+  assert(player.audio.paused && !player.audio.hasAttribute('src'), 'file stayed loaded after clearing');
 });
 for (const name of ['aurora', 'galaxies']) await check(`${name} comes back after losing the graphics context`, async () => {
   const scene = still({ effect: name });
@@ -421,7 +474,11 @@ await check('Start: an ordinary visit opens fresh and keeps its style on a secti
   const frame = await fixture('../index.html', doc => doc.getElementById('background-status')?.textContent.includes('Live background'));
   try {
     const doc = frame.contentDocument, get = id => doc.getElementById(id).value, { openingScene } = await import('../js/settings.js');
-    const style = get('effect'), place = EFFECTS.findIndex(({ slug }) => slug === style), wanted = openingScene('', () => (place + 0.5) / EFFECTS.length).groups[0].backgrounds[0].palette || 'original';
+    // Request-only effects are skipped by the start page's random draw.
+    const pool=EFFECTS.filter(({slug})=>ordinary(slug));
+    const style=get('effect'), place=pool.findIndex(({slug})=>slug===style);
+    assert(place>=0,'opened on a request-only effect');
+    const wanted=openingScene('',()=> (place+.5)/pool.length).groups[0].backgrounds[0].palette || 'original';
     assert(get('palette') === wanted, `opened in ${get('palette')}`); assert(doc.defaultView.location.hash === '', 'the address was pinned to one style');
     doc.querySelector('.skip-link').click(); await wait(30); assert(get('effect') === style && get('palette') === wanted, 'section link changed the background');
   } finally { frame.remove(); }

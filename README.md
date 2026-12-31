@@ -2,9 +2,11 @@
 
 ![Grand Backgrounds JS](assets/grand-backgrounds-logo.png)
 
-Thirty-one living WebGL backgrounds in one JavaScript file. Stack up to six, bend one through another, change them while the page runs, and let music move them.
+Fifty-five living WebGL backgrounds in one JavaScript file. Stack up to six, bend one through another, change them while the page runs, and let music move them.
 
-Version 1.1.0. Created by Travis MacDonald. MIT licensed. No dependencies.
+Version 1.2.0 adds 24 old-school styles and the CRT filter. Read `GrandBackgrounds.effects` for each style’s `needsDetailedAudio` flag. When `scene.needsDetailedAudio` is true, pass your existing Web Audio analyser to `scene.connectAudio(analyser)` for live spectrum and waveform data. Check again after changing the scene. Other styles can use `scene.setAudio(levels)` with your own band and beat values.
+
+Created by Travis MacDonald. MIT licensed. No dependencies.
 
 - [Use it on your website](#use-it-on-your-website)
 - [Groups](#groups)
@@ -28,7 +30,7 @@ Version 1.1.0. Created by Travis MacDonald. MIT licensed. No dependencies.
 Paste this before the closing `</body>` tag:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.2.0/dist/GrandBackgrounds.min.js"></script>
 <script>
   const scene = GrandBackgrounds.start({
     groups: [{ backgrounds: [{ effect: "aurora", palette: "ocean" }] }]
@@ -59,7 +61,7 @@ Name a `target`: a selector or an element that has a height. The background fill
 ### With npm or a bundler
 
 ```sh
-npm install github:travisjmac/grand-backgrounds-js#v1.1.0
+npm install github:travisjmac/grand-backgrounds-js#v1.2.0
 ```
 
 ```js
@@ -174,7 +176,27 @@ Your settings stay when the style changes. If you change style again during a ch
 | `lighten` | Keeps whichever is brighter. |
 | `difference` | Subtracts one from the other. Strange colours. |
 
+## Old-school backgrounds
+
+Try **Spectrum Bars** and **Oscilloscope** in the Playground. They react at normal gain as soon as you connect music. The bass, mid and treble sliders scale the response (50 is unity). Without a source they drift gently. An active, silent signal leaves the caps to fall and the trace flat.
+
+```js
+const scene = GrandBackgrounds.start({
+  groups: [{ backgrounds: [
+    { effect: "spectrum-bars" },
+    { effect: "oscilloscope", blend: "screen", transparency: 20 }
+  ] }],
+  scanlines: 25
+});
+```
+
+Pass an existing analyser to `scene.connectAudio(analyser)` to share a player without rerouting its sound. The meters use a separate 4096-point analyser. For external measurements, `scene.setAudio({ spectrum, waveform })` accepts low-to-high heights from 0 to 100 and signed waveform samples from −1 to 1. The renderer resamples them to 64 bands and 256 samples. With only the three summary levels the bars interpolate between them and the trace rests flat.
+
+`scanlines` runs from 0 (off) to 100 and filters the combined scene once. `scrolling-text` and `bouncing-logo` accept a `text` string. If omitted, the marquee uses the page title and the logo draws an original neon shape. Scrolling Text, Bouncing Logo and TV Static are available by name and in explicit lists, and excluded from surprise picks. Falling Blocks plays itself. Brick Maze is a continuous eye-level walk through brick corridors. It runs without keyboard controls.
+
 ## Music
+
+[Play a file from your device](examples/music.html). The example uses [mp3-player.js](js/mp3-player.js), a copy of Grand Music Player JS that works with the browser's audio controls. Connect `player.audio` to the scene, call `player.play(file)` from your file picker and call `player.clear()` when finished. Changing songs releases the previous file. Playback stays on your device.
 
 ```html
 <audio id="player" src="song.mp3" controls></audio>
@@ -193,7 +215,7 @@ Your settings stay when the style changes. If you change style again during a ch
 </script>
 ```
 
-Each background has three strengths: `bass`, `mid` and `treble`. They start at 0, so music moves nothing until you raise one. 60, 30 and 20 is a good first mix. A sudden rise in the bass counts as a beat, and its strength follows `bass`. Quiet and loud recordings move the picture about equally.
+Each background has three strengths: `bass`, `mid` and `treble`. They start at 0 except on the two meters, which start at 50. 60, 30 and 20 is a good first mix. A sudden rise in the bass counts as a beat, and its strength follows `bass`. Quiet and loud recordings move the picture about equally.
 
 `connectAudio()` accepts an `<audio>` or `<video>` element, a selector for one, a `MediaStream` such as a microphone, or any Web Audio node. It only listens: playing, pausing and volume stay with your page. Your sound is measured in the browser and goes nowhere.
 
@@ -357,6 +379,30 @@ A strike flashes at most twice within a second. Set `lightning: false` if flashi
 | Bubbles | `bubbles` | Thin shells with a rainbow rim, wobbling upward. |
 | Confetti | `confetti` | Bright paper tumbling down and catching the light. |
 | Hearts | `hearts` | Glossy hearts floating up and swelling with the beat. |
+| Spectrum Bars | `spectrum-bars` | Low to high bands with falling peak caps. |
+| Oscilloscope | `oscilloscope` | A luminous trace of the sound wave. |
+| 3D Pipes | `pipes` | Polished tubes grow through a dark lattice and turn at bright joints. |
+| Bouncing Curves | `bouncing-curves` | Two elastic outlines rebound with fading echoes. |
+| Brick Maze | `brick-maze` | A first-person walk through brick corridors, with footsteps on the beat. |
+| Floating Ribbons | `ribbons` | Broad iridescent ribbons twist in the dark. |
+| Scrolling Text | `scrolling-text` | A travelling marquee with letters that ride the spectrum. |
+| Plasma | `plasma` | Colour bands swirl through intersecting waves. |
+| Fire | `fire` | Orange tongues of flame and rising sparks. |
+| Metaballs | `metaballs` | Glossy liquid metal merges and separates. |
+| Rotozoomer | `rotozoomer` | A tiled quilt turns and zooms. |
+| Copper Bars | `copper-bars` | Horizontal metallic bands weave past one another. |
+| Wireframe Shapes | `wireframe` | Turning meshes shift from a cube to a sphere and torus. |
+| Falling Code | `falling-code` | Glowing columns of invented symbols. |
+| TV Static | `tv-static` | Black-and-white analog snow with flickering scan lines and rolling interference. |
+| Bouncing Logo | `bouncing-logo` | A neon emblem changes colour at the edges. |
+| Synthwave Sun and Grid | `synthwave` | A slatted sunset, sound-shaped peaks and a neon highway. |
+| Pixel Starfield | `pixel-starfield` | Square stars rush out of deep space. |
+| Pixel Landscape | `pixel-landscape` | Layered hills, trees and clouds scroll in parallax. |
+| Falling Blocks | `falling-blocks` | Pieces stack on contact. Full rows flash and clear, dropping the stack above. |
+| Fractal Zoom | `fractal-zoom` | A looping dive into a Mandelbrot coastline. |
+| Game of Life | `game-of-life` | Living cells gather and scatter on a glowing grid. |
+| Looping Curves | `looping-curves` | Rolling gears trace a luminous rosette. |
+| Strange Attractors | `strange-attractors` | A swarm of points follows a changing chaotic orbit. |
 
 `GrandBackgrounds.effects` holds the same list, for building your own menu.
 
@@ -449,7 +495,7 @@ Most styles use the first three colours as dark, middle and highlight. Galaxies 
 | --- | --- |
 | `groups` | The groups, each with its name, triggers, `hidden` and `backgrounds`. |
 | `backgrounds` | Every background of every group in one list. |
-| `effects` | Every style available. |
+| `effects` | All except scrolling text, the bouncing logo and TV static. Supply an explicit list to include them. |
 | `changing` | Whether anything is fading or changing style. |
 | `audioLevels` | Current levels, 0 to 100. |
 | `sounding`, `paused`, `destroyed` | State. |

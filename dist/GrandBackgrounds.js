@@ -1,4 +1,4 @@
-/*! Grand Backgrounds JS v1.1.0 | (c) 2026 Travis MacDonald | MIT License
+/*! Grand Backgrounds JS v1.2.0 | (c) 2026 Travis MacDonald | MIT License
  * Galaxies follows the restricted N-body model of the classic galaxy.c screensaver:
  * Uli Siegmund, Harald Backert, Hubert Feyrer. Notice: THIRD_PARTY_NOTICES.md */
 var GrandBackgrounds = (() => {
@@ -31,6 +31,67 @@ var GrandBackgrounds = (() => {
     transitions: () => TRANSITIONS,
     version: () => VERSION
   });
+
+  // js/scope.js
+  var DETAILS = ["spectrum-bars", "oscilloscope", "copper-bars", "falling-code", "scrolling-text", "synthwave"];
+  var clamp = (x) => Math.max(0, Math.min(1, x));
+  function readSamples(values, length, signed = false) {
+    if (!values?.length) return null;
+    const output = new Float32Array(length);
+    for (let i = 0; i < length; i++) {
+      const pos = i * (values.length - 1) / (length - 1);
+      const k = Math.floor(pos), f = pos - k;
+      const v = Number(values[k]) * (1 - f) + Number(values[Math.min(k + 1, values.length - 1)]) * f;
+      output[i] = Number.isFinite(v) ? signed ? Math.max(-1, Math.min(1, v)) : clamp(v / 100) : 0;
+    }
+    return output;
+  }
+  function createScope() {
+    const bands = new Float32Array(64), wave = new Float32Array(256);
+    const peaks = new Float32Array(64), hold = new Float32Array(64);
+    let age = 0, drift = 1;
+    function update(dt, input, levels) {
+      age += dt;
+      const idle = !input || input.paused;
+      drift = idle ? Math.min(1, drift + dt * 1.25) : 0;
+      const signal = !idle && input.sampleScope ? input.sampleScope() : input;
+      const { bins, hz, spectrum, waveform } = signal || {};
+      for (let i = 0; i < bands.length; i++) {
+        const x = i / 63;
+        let value;
+        if (idle) {
+          const swell = 0.145 + 0.065 * Math.sin(10 * x - age) + 0.04 * Math.cos(19 * x + age * 0.7);
+          value = Math.max(0, bands[i] - dt * 1.8, swell * drift);
+          if (drift === 1) value = swell;
+        } else if (bins) {
+          const from = 40 * 400 ** (i / 64) / hz, to = 40 * 400 ** ((i + 1) / 64) / hz;
+          const k = Math.floor(from);
+          let height = (bins[k] || 0) * (1 - from + k) + (bins[k + 1] || 0) * (from - k);
+          for (let j = k + 1; j < to && j < bins.length; j++) height = Math.max(height, bins[j]);
+          value = height / 255;
+        } else if (spectrum) value = spectrum[i];
+        else {
+          const a = x < 0.5 ? levels.bass : levels.mid, b = x < 0.5 ? levels.mid : levels.treble;
+          value = a + (b - a) * (x < 0.5 ? x * 2 : x * 2 - 1);
+        }
+        bands[i] = clamp(value);
+        if (bands[i] >= peaks[i]) {
+          peaks[i] = bands[i];
+          hold[i] = 0.22;
+        } else if (hold[i] > 0) hold[i] -= dt;
+        else peaks[i] = Math.max(bands[i], peaks[i] - dt * 0.72);
+      }
+      let first = 0;
+      if (waveform?.length > wave.length) {
+        first = Math.floor((waveform.length - wave.length) / 2);
+        while (first + wave.length < waveform.length && (waveform[first] < 0 || waveform[first - 1] > 0)) first++;
+      }
+      for (let i = 0; i < wave.length; i++) {
+        wave[i] = idle ? 0.08 * drift * Math.sin(i * 0.05 + age) : waveform?.[first + i] ?? 0;
+      }
+    }
+    return { bands, peaks, wave, update };
+  }
 
   // js/config.js
   var DEFAULT_SETTINGS = Object.freeze({
@@ -76,7 +137,7 @@ var GrandBackgrounds = (() => {
     transitionDuration: 1600,
     // Milliseconds.
     effects: null,
-    // What an automatic change picks from. Null means every style.
+    // null uses the automatic pool; explicit lists can request any style.
     order: "sequence",
     // Or 'shuffle'.
     vary: false,
@@ -135,7 +196,9 @@ var GrandBackgrounds = (() => {
     { zoom: 1, density: 1, distortion: 0.8 },
     { zoom: 1, density: 1.2, distortion: 0.6 },
     { zoom: 1, density: 1.2, distortion: 0.6 },
-    { zoom: 1, density: 1.2, distortion: 0.6 }
+    { zoom: 1, density: 1.2, distortion: 0.6 },
+    // Old-school styles share a neutral coordinate system.
+    ...Array.from({ length: 24 }, () => ({ zoom: 1, density: 1, distortion: 1 }))
   ]);
 
   // js/catalog.js
@@ -170,18 +233,44 @@ var GrandBackgrounds = (() => {
     ["fog", "Fog", "Banks of mist sliding between rows of pines."],
     ["bubbles", "Bubbles", "Thin shells with a rainbow rim, wobbling upward."],
     ["confetti", "Confetti", "Bright paper tumbling down and catching the light."],
-    ["hearts", "Hearts", "Glossy hearts floating up and swelling with the beat."]
+    ["hearts", "Hearts", "Glossy hearts floating up and swelling with the beat."],
+    ["spectrum-bars", "Spectrum Bars", "Low to high bands with falling peak caps."],
+    ["oscilloscope", "Oscilloscope", "A luminous trace of the sound wave."],
+    ["pipes", "3D Pipes", "Polished tubes grow through a dark lattice and turn at bright joints."],
+    ["bouncing-curves", "Bouncing Curves", "Two elastic outlines rebound with fading echoes."],
+    ["brick-maze", "Brick Maze", "An eye-level walk through a maze of warm brick passages."],
+    ["ribbons", "Floating Ribbons", "Broad iridescent ribbons twist in the dark."],
+    ["scrolling-text", "Scrolling Text", "A travelling marquee with letters that ride the spectrum."],
+    ["plasma", "Plasma", "Colour bands swirl through intersecting waves."],
+    ["fire", "Fire", "Orange tongues of flame and rising sparks."],
+    ["metaballs", "Metaballs", "Glossy liquid metal merges and separates."],
+    ["rotozoomer", "Rotozoomer", "A tiled quilt turns and zooms."],
+    ["copper-bars", "Copper Bars", "Horizontal metallic bands weave past one another."],
+    ["wireframe", "Wireframe Shapes", "Turning meshes shift from a cube to a sphere and torus."],
+    ["falling-code", "Falling Code", "Glowing columns of invented symbols."],
+    ["tv-static", "TV Static", "Black-and-white analog snow with flickering scan lines and rolling interference."],
+    ["bouncing-logo", "Bouncing Logo", "A neon emblem changes colour at the edges."],
+    ["synthwave", "Synthwave Sun and Grid", "A slatted sunset, sound-shaped peaks and a neon highway."],
+    ["pixel-starfield", "Pixel Starfield", "Square stars rush out of deep space."],
+    ["pixel-landscape", "Pixel Landscape", "Layered hills, trees and clouds scroll in parallax."],
+    ["falling-blocks", "Falling Blocks", "Pieces stack on contact. Full rows flash and clear, dropping the stack above."],
+    ["fractal-zoom", "Fractal Zoom", "A looping dive into a Mandelbrot coastline."],
+    ["game-of-life", "Game of Life", "Living cells gather and scatter on a glowing grid."],
+    ["looping-curves", "Looping Curves", "Rolling gears trace a luminous rosette."],
+    ["strange-attractors", "Strange Attractors", "A swarm of points follows a changing chaotic orbit."]
   ];
   var EFFECTS = Object.freeze(entries.map(([slug, name, description], id) => Object.freeze({ id, slug, name, description, defaults: EFFECT_DEFAULTS[id] })));
   function getEffect(value = 0) {
     return EFFECTS.find((effect) => effect.slug === value || effect.id === Number(value)) ?? EFFECTS[0];
   }
+  var BY_REQUEST = /* @__PURE__ */ new Set(["scrolling-text", "bouncing-logo", "tv-static"]);
+  var ordinary = (slug) => !BY_REQUEST.has(slug);
 
   // js/compositor.js
   var BLEND_MODES = Object.freeze(["screen", "add", "normal", "multiply", "overlay", "lighten", "difference"]);
   var MAX_BEND = 0.08;
   var TRANSITIONS = Object.freeze(["morph", "fade", "dissolve", "ripple", "cut"]);
-  var MODES = { normal: 0, screen: 1, add: 2, multiply: 3, overlay: 4, lighten: 5, difference: 6, morph: 7, fade: 8, dissolve: 9, ripple: 10, copy: 11, map: 12, place: 13 };
+  var MODES = { normal: 0, screen: 1, add: 2, multiply: 3, overlay: 4, lighten: 5, difference: 6, morph: 7, fade: 8, dissolve: 9, ripple: 10, copy: 11, map: 12, place: 13, crt: 14 };
   var QUAD_VERTEX = `#version 300 es
 in vec2 vertexPosition;
 out vec2 textureCoordinate;
@@ -266,6 +355,16 @@ void main() {
   if (mode == 13) {
     vec2 place = uv * fit.xy + fit.zw;
     pixelColor = place == clamp(place, 0.0, 1.0) ? texture(under, place) : vec4(0.0);
+    return;
+  }
+  if (mode == 14) {
+    vec2 q = uv * 2.0 - 1.0;
+    vec2 sampleAt = uv + q * dot(q,q) * .018 * amount;
+    sampleAt.x += sin(q.y * 23.0 + clock * 4.0) * bending * amount * .004;
+    vec4 picture = texture(under, clamp(sampleAt,0.,1.));
+    float scan = .76 + .24 * cos(gl_FragCoord.y * 2.094395);
+    float edge = max(abs(sampleAt.x-.5),abs(sampleAt.y-.5));
+    pixelColor = vec4(picture.rgb * mix(1.,scan,amount),picture.a) * (1.-smoothstep(.493,.502,edge)*amount);
     return;
   }
   vec4 a = texture(under, uv);
@@ -406,6 +505,13 @@ void main() {
         gl.uniform1f(uniforms.bending, bend);
         finish();
       },
+      crt(image, amount, clock, bass) {
+        use(image, null, "crt", null, gl.canvas.width, gl.canvas.height);
+        gl.uniform1f(uniforms.amount, amount);
+        gl.uniform1f(uniforms.clock, clock);
+        gl.uniform1f(uniforms.bending, bass);
+        finish();
+      },
       copy(image, destination) {
         use(image, null, "copy", destination, gl.canvas.width, gl.canvas.height);
         finish();
@@ -471,9 +577,9 @@ void main() {
       if (this.galaxyMin > this.galaxyMax) [this.galaxyMin, this.galaxyMax] = [this.galaxyMax, this.galaxyMin];
       this.setDensity(density);
     }
-    setGalaxyRange(min, max) {
-      let low = clampCount(min, this.galaxyMin);
-      let high = clampCount(max, this.galaxyMax);
+    setGalaxyRange(min2, max2) {
+      let low = clampCount(min2, this.galaxyMin);
+      let high = clampCount(max2, this.galaxyMax);
       if (low > high) [low, high] = [high, low];
       if (low === this.galaxyMin && high === this.galaxyMax) return;
       this.galaxyMin = low;
@@ -621,6 +727,280 @@ void main() {
           break;
         }
       }
+    }
+  };
+
+  // js/old-school-shaders.js
+  var RETRO = {
+    "ribbons": {
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(0.);
+  vec3 light = vec3(.007,.009,.042);
+  for(int i=0;i<6;i++){
+    float n=float(i), a=t*(1.+.05*n)+n*1.047;
+    float angle=sin(p.x*3.+a)*2.+n+mid;
+    float y=p.y-.24*sin(2.6*p.x+a)-.067*sin(6.*p.x-a);
+    float w=.01+(.062+.033*bass)*abs(cos(angle));
+    float z=min(2.,abs(y)/w);
+    vec3 silk=mix(vec3(.13,.38,1.),vec3(1.,.04,.45),.5+.5*sin(a+2.*p.x));
+    light+=silk*(.06*exp(-z)+(.21+.67*min(1.,z*z*z))*(1.-smoothstep(.94,1.,z)));
+  }
+  color=light;
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "plasma": {
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(0.);
+  vec2 q=p*9.*sqrt(density);
+  float w=sin(q.x+t)+cos(q.y*1.25-t*.87)+sin(length(q+vec2(sin(t),cos(t))*4.)*1.7-bass)+cos(q.x+q.y+t*.7);
+  color=(.47+.45*cos(vec3(0.,2.,4.)+w*1.55+t*.47+treble))*(.54+.46*sin(w*1.13+t));
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "fire": {
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(0.);
+  vec2 q=vec2(p.x*5.,uv.y*3.);
+  q.x+=.5*sin(q.y*2.-t*3.)*uv.y;
+  float plume=layeredNoise(q*vec2(1.4,.85)-vec2(0.,t*2.2));
+  float heat=clamp(1.12-uv.y*1.76+.22*bass+1.35*(plume-.58),0.,1.);
+  color=vec3(1.45*heat,pow(heat,2.7),.36*pow(heat,7.))+.009;
+  vec2 ash=uv*vec2(96.,42.)-vec2(0.,t*6.);
+  color+=vec3(1.,.48,.05)*step(.986,randomValue(floor(ash)))*(1.-smoothstep(.05,.26,length(fract(ash)-.5)))*(.26+beat);
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "metaballs": {
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(0.);
+  float field=0.; vec2 grad=vec2(0.);
+  for(int i=0;i<8;i++){
+    float n=float(i);
+    vec2 r=p-vec2(.42,.29)*sin(vec2(1.+n*.08,.7+n*.13)*t+n*vec2(12.,75.))*(1.+beat*.23);
+    float f=.019*(1.+bass*.6)/(dot(r,r)+.0003);
+    field+=f;grad+=r*f*f;
+  }
+  vec3 normal=normalize(vec3(grad*10.,sqrt(max(0.,field-1.))));
+  float spec=pow(max(dot(normal,normalize(vec3(-.4,.6,.68))),0.),24.);
+  float rim=pow(1.-max(0.,normal.z),3.);
+  color=mix(vec3(.01,.006,.04),vec3(.08,.4,.69)*(.35+.6*normal.y)+vec3(.1,.83,1.)*rim+spec,smoothstep(.97,1.02,field));
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "rotozoomer": {
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(0.);
+  float a=.7*t;
+  vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*p*(7.+4.*cos(1.3*t))*density/(1.+beat*.35)+t*.23;
+  vec2 tile=fract(q)-.5;
+  float edge=max(abs(tile.x),abs(tile.y));
+  float check=mod(floor(q.x)+floor(q.y),2.);
+  color=mix(vec3(.055,.025,.2),vec3(.95,.14,.58),check)*(.55+.45*cos(edge*11.));
+  color+=vec3(.3,.91,1.)*(1.-smoothstep(.01,.02,abs(length(tile)-.28)))+.45*smoothstep(.45,.49,edge);
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "copper-bars": {
+      helpers: "uniform float bands[64];",
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(.016,.007,.04);
+  for(int i=0;i<9;i++){
+    float n=float(i);
+    float line=.3*sin(t*(.7+.08*n)+n*.76)+.005*sin(t+p.x*3.+n);
+    float d=(p.y-line)/(.042+.026*bands[i*7]);
+    vec3 metal=hueColor(n/9.+t*.03)*(.28+.61*sqrt(max(0.,1.-d*d)))+.66*exp(-100.*(d-.33)*(d-.33));
+    color=mix(color,metal,1.-smoothstep(.92,1.,abs(d)));
+  }
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "falling-code": {
+      helpers: "uniform float bands[64];",
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(0.);
+  vec2 grid=vec2(uv.x*aspectRatio.x,1.-uv.y)*32.*density/patternScale;
+  float col=floor(grid.x), seed=randomValue(vec2(col,33.));
+  float roll=t*(3.+seed*10.)+seed*80.;
+  grid.y+=t*.84;
+  float trail=mod(roll-floor(grid.y),33.);
+  vec2 q=fract(grid);
+  vec2 cell=vec2(col,floor(grid.y)+floor(t*2.+seed));
+  float hashValue=randomValue(cell);
+  vec2 stroke=floor(q*vec2(5.,7.));
+  float mark=step(.45,randomValue(stroke+floor(hashValue*45.)))*step(.1,q.x)*step(.1,q.y)*step(q.x,.9)*step(q.y,.91);
+  float volume=bands[int(mod(col,64.))];
+  color=vec3(.002,.018,.018)+(.2+mark)*exp(-trail*.13)*mix(vec3(.01,.94,.35),vec3(.66,1.,.9),1.-smoothstep(0.,2.,trail))*(.74+volume);
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "tv-static": {
+      helpers: `// An independent signal on each scan line and each field.
+float snow(highp uvec3 sampleId) {
+  highp uint seed = sampleId.x * 1597334677u ^ sampleId.y * 3812015801u ^ sampleId.z * 2798796415u;
+  seed ^= seed >> 16u;
+  seed *= 2246822519u;
+  seed ^= seed >> 13u;
+  seed *= 3266489917u;
+  seed ^= seed >> 16u;
+  return float(seed >> 8u) / 16777216.;
+}`,
+      body: `  float seconds = elapsedSeconds + audioFlow;
+  highp uint field = uint(floor(seconds * 60.));
+  highp uvec2 pixel = uvec2(gl_FragCoord.xy);
+  float fine = snow(uvec3(pixel,field));
+  float streak = snow(uvec3(pixel.x / 3u,pixel.y,field + 73u));
+  float line = snow(uvec3(0u,pixel.y,field));
+  float signal = (fine - .5) * 1.28 + (streak - .5) * .48 + (line - .5) * .21;
+  // Horizontal sync drifts independently of the rapidly changing snow.
+  float roll = fract(textureCoordinate.y + seconds * .19);
+  float band = 1. - smoothstep(.0,.07,abs(roll - .5));
+  float gain = .5 + signal * (1. + .16 * treble) - band * .14;
+  if (line > .978) gain += .24 * streak;
+  gain *= mix(.91,1.,float(pixel.y % 2u));
+  pixelColor = vec4(finishColor(vec3(clamp(gain,0.,1.))),1.);`
+    },
+    "synthwave": {
+      helpers: "uniform float bands[64];",
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(0.);
+  vec2 q=p+vec2(0.,.085);
+  float y=q.y;
+  color=mix(vec3(.96,.13,.39),vec3(.043,.004,.128),smoothstep(-.1,.55,y));
+  float disk=length(q-vec2(0.,.176));
+  color+=vec3(.65,.17,.05)*exp(-disk*7.);
+  if(disk<.214 && (y>.2||fract(y*36.)<.42+y*2.5)) color=mix(vec3(1.,.015,.4),vec3(1.,.94,.24),smoothstep(0.,.39,y));
+  float h=.024+.076*abs(sin(q.x*13.+.43))+.036*sin(q.x*35.+t*.37)+.16*bands[clamp(int(uv.x*64.),0,63)];
+  if(y<h) color=vec3(.057,.013,.114)+vec3(.56,.05,.57)*exp(-abs(h-y)*125.);
+  if(y<0.){
+    vec2 road=vec2(q.x*.92/(-y+.003),.68/(-y+.003)+t*1.7);
+    vec2 edge=abs(fract(road+.5)-.5)/max(fwidth(road),vec2(.00001));
+    float neon=exp(-min(edge.x,edge.y)*1.45);
+    color=vec3(.024,.006,.083)+vec3(.06,.58,1.)*neon*smoothstep(.02,.24,-y)*(1.+.55*beat);
+  }
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "pixel-starfield": {
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(0.);
+  vec2 pixel=floor(gl_FragCoord.xy/max(1.,round(2./patternScale)))-floor(resolution/(2.*max(1.,round(2./patternScale))));
+  color=vec3(.008,.005,.043);
+  // A star stays in the same angular lane as its depth wraps.
+
+  float lane=floor((atan(pixel.y,pixel.x+.00002)+3.14159)*56.);
+  for(int i=0;i<4;i++){
+    float seed=randomValue(vec2(lane,float(i)));
+    float travel=fract(t*.13+seed+bass*.05);
+    float angle=(lane+fract(seed*42.))/56.-3.14159;
+    vec2 star=round(vec2(cos(angle),sin(angle))*travel*travel*length(resolution/(2.*max(1.,round(2./patternScale)))));
+    vec2 gap=abs(pixel-star);
+    float block=step(max(gap.x,gap.y),.4+1.3*travel);
+    color+=mix(vec3(.24,.57,1.),vec3(1.,.74,.56),fract(seed*35.))*block*smoothstep(.05,.35,travel);
+  }
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "pixel-landscape": {
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(0.);
+  vec2 q=floor(p*160.)/160.;
+  color=mix(vec3(1.,.65,.38),vec3(.16,.35,.75),smoothstep(-.23,.45,q.y));
+  if(length(q-vec2(.24,.19))<.082) color=vec3(1.,.93,.67);
+  if(smoothNoise(q*vec2(6.,20.)+vec2(t*.26,0.))>.69 && q.y>.09) color=vec3(1.,.87,.75);
+  for(int i=0;i<4;i++){
+    float n=float(i), x=q.x*4.+t*(.36+n*.37);
+    float hill=.21*smoothNoise(vec2(x,n))-.14-n*.096+.03*bass;
+    vec3 ink=mix(vec3(.43,.32,.57),vec3(.011,.023,.076),n/3.);
+    if(q.y<hill) color=ink;
+    float treeX=floor(x*4.)+.5;
+    float foot=.21*smoothNoise(vec2(treeX/4.,n))-.14-n*.096+.03*bass;
+    float treeH=.024+.11*randomValue(vec2(treeX,n));
+    if(n>0. && q.y>=foot && q.y-foot<treeH-abs(x*4.-treeX)*.34) color=ink*.8;
+  }
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "fractal-zoom": {
+      body: `  vec2 uv=textureCoordinate, p=samplePoint;
+  float t=animationTime;
+  vec3 color=vec3(0.);
+  float cycle=t*.17+beat*.012;
+  for(int layer=0;layer<2;layer++){
+    float z=fract(cycle+float(layer)*.5);
+    vec2 c=vec2(-.743643887,.131825904)+p*3.*exp2(-z*17.);
+    vec2 v=vec2(0.);
+    float count=0.;
+    for(int i=0;i<90;i++){
+      v=vec2(v.x*v.x-v.y*v.y,2.*v.x*v.y)+c;
+      if(dot(v,v)>64.) break;
+      count+=1.;
+    }
+    float light=clamp(1.-count/90.,0.,1.);
+    float smoothCount=count-log2(max(.01,log(max(length(v),1.001))));
+    color+=pow(abs(sin(z*3.14159265)),2.)*(.025+step(.001,light)*(.51+.45*cos(vec3(.2,2.1,4.1)+smoothCount*.32+t*.28+mid)));
+  }
+  pixelColor=vec4(finishColor(color*(1.+.12*mid+.07*treble)),1.);`
+    },
+    "brick-maze": {
+      helpers: `// The camera follows the open ring. The next lane has alternating side passages.
+float mazeTexture(vec2 tile){
+  vec3 v=fract(tile.xyx*vec3(.113,.127,.097));
+  v+=dot(v,v.zxy+27.1);
+  return fract((v.x+v.y)*v.z);
+}
+bool mazeWall(vec2 cell){
+  vec2 j=mod(cell,8.);
+  if(j.x==0. || j.y==0.)return false;
+  if(j.x==1. || j.x==7.)return j.y!=3. && j.y!=6.;
+  if(j.y==1. || j.y==7.)return j.x!=2. && j.x!=5.;
+  return mod(j.x,2.)==1. && mod(j.y,2.)==1.;
+}`,
+      body: `  // Travel at eye level, slowing into each turn without crossing a wall.
+  float walk=animationTime*1.74;
+  float leg=floor(walk/9.);
+  float u=mod(walk,9.);
+  float turn=leg*1.570796327+smoothstep(7.08,8.92,u)*1.570796327;
+  vec2 heading=vec2(cos(leg*1.570796327),sin(leg*1.570796327));
+  vec2 eye=vec2(4.5)+mat2(heading,vec2(-heading.y,heading.x))*vec2(clamp(u,0.,7.)-3.5,-3.5);
+  vec2 ray=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*vec2(.72,samplePoint.x);
+  float ry=samplePoint.y+.012*sin(walk*5.4)+beat*.012;
+  vec2 cell=floor(eye), stepDir=sign(ray);
+  vec2 stride=1./max(vec2(.00001),abs(ray));
+  vec2 edges=(.5+stepDir*(cell+.5-eye))*stride;
+  float depth=0.;
+  bool vertical=false;
+  for(int i=0;i<28;i++){
+    vertical=edges.x<edges.y;
+    if(vertical){depth=edges.x;edges.x+=stride.x;cell.x+=stepDir.x;}
+    else{depth=edges.y;edges.y+=stride.y;cell.y+=stepDir.y;}
+    if(mazeWall(cell))break;
+  }
+  float z=.5+ry*depth;
+  vec3 color;
+  if(z>=0. && z<=1.) {
+    vec2 hit=eye+ray*depth;
+    vec2 brick=vec2((vertical?hit.y:hit.x)*3.,z*7.);
+    brick.x+=floor(brick.y)*.5;
+    vec2 f=fract(brick);
+    vec2 border=min(f,1.-f);
+    float mortar=smoothstep(.02,.073,min(border.x*2.,border.y));
+    float variation=mazeTexture(floor(brick));
+    vec3 clay=mix(vec3(.34,.087,.044),vec3(.87,.39,.18),variation);
+    color=mix(vec3(.145,.111,.105),clay,mortar);
+    color*=.8+.24*mazeTexture(floor(brick*vec2(16.,8.)));
+    color*=vertical?.82:1.;
+    color*=.55+.45*sin(z*3.14159265);
+  }else{
+    depth=.5/max(.0001,abs(ry));
+    vec2 floorPoint=(eye+depth*ray)*2.;
+    vec2 f=abs(fract(floorPoint)-.5);
+    color=vec3(.39,.33,.30)*(.72+.3*mazeTexture(floor(floorPoint)));
+    color*=1.-.64*smoothstep(.451,.484,max(f.x,f.y));
+    if(ry>0.)color*=.43;
+  }
+  color*=exp(-depth*.255)*(1.14+.13*bass+.12*beat);
+  pixelColor=vec4(finishColor(color),1.);`
     }
   };
 
@@ -892,7 +1272,53 @@ void finishPieces(vec4 drawn, vec3 scene) {
   if (seeThrough == 1) { pixelColor = drawn * 0.99; return; }
   pixelColor = vec4(finishColor(scene) * (1.0 - drawn.a) + drawn.rgb, 1.0);
 }`;
+  var canvasStyle = {
+    helpers: "uniform sampler2D studio;",
+    body: `  vec2 q = samplePoint / aspectRatio + .5;
+  vec3 ink = texture(studio, vec2(q.x,1.-q.y)).rgb;
+  pixelColor = vec4(finishColor(ink),1.);`
+  };
   var STYLES = {
+    "pipes": canvasStyle,
+    "bouncing-curves": canvasStyle,
+    "scrolling-text": canvasStyle,
+    "wireframe": canvasStyle,
+    "bouncing-logo": canvasStyle,
+    "falling-blocks": canvasStyle,
+    "game-of-life": canvasStyle,
+    "looping-curves": canvasStyle,
+    "strange-attractors": canvasStyle,
+    ...RETRO,
+    "spectrum-bars": {
+      helpers: "uniform vec3 audioGain; uniform float bands[64], caps[64];",
+      body: `  vec2 uv = textureCoordinate;
+  float count = clamp(round(density * 64.0), 8., min(128.,max(8.,floor(resolution.x / 3.))));
+  float x = uv.x * count;
+  int k = min(63,int((floor(x)+.5)*64./count));
+  float gain = mix(mix(audioGain.x,audioGain.y,min(1.,uv.x*2.)),audioGain.z,max(0.,uv.x*2.-1.));
+  float height = min(.96, bands[k]*gain*.95);
+  float peak = min(.98,caps[k]*gain*.95+.009);
+  float gap = smoothstep(.43,.47,abs(fract(x)-.5));
+  float strip = .62 + .38*smoothstep(.04,.16,fract(uv.y*48.));
+  float bar = (1.-smoothstep(height,height+.002,uv.y))*strip;
+  float cap = (1.-smoothstep(.003,.007,abs(uv.y-peak)))*step(.012,peak);
+  vec3 shade = mix(vec3(.02,.98,.67),vec3(1.,.87,.05),smoothstep(.2,.7,uv.y));
+  shade = mix(shade,vec3(1.,.11,.2),smoothstep(.71,.94,uv.y));
+  vec3 col = vec3(.005,.011,.028) + (shade*bar+cap*vec3(1.,.97,.71))*(1.-gap);
+  pixelColor = vec4(finishColor(col),1.);`
+    },
+    "oscilloscope": {
+      helpers: "uniform vec3 audioGain; uniform float trace[256];",
+      body: `  float x = textureCoordinate.x*255.;
+  int k = min(int(x),254);
+  float height = mix(trace[k],trace[k+1],fract(x)) * .43 * dot(audioGain,vec3(.333333));
+  float y = textureCoordinate.y-.5;
+  float d = abs(y-height) / max(.0015,fwidth(y-height));
+  vec2 mesh = abs(fract(textureCoordinate*vec2(16.,10.)+.5)-.5);
+  vec3 col = vec3(.002,.017,.026) + vec3(.01,.065,.073)*(1.-smoothstep(.0,.026,min(mesh.x,mesh.y)));
+  col += vec3(.03,1.,.75)*(.9*exp(-d*.66)+.42*exp(-abs(y-height)*52.)) + .76*exp(-d*d);
+  pixelColor = vec4(finishColor(col),1.);`
+    },
     "liquid-silk": {
       body: `  samplePoint *= sqrt(density);
   // Liquid Silk: sample noise, warp the coordinates, then sample again.
@@ -1911,6 +2337,432 @@ void main() {
     };
   }
 
+  // js/retro-art.js
+  var tau = 2 * Math.PI;
+  var { sin, cos, abs, floor, min, max } = Math;
+  var bounce = (u) => 1 - abs(1 - (u % 2 + 2) % 2);
+  var hue = (h, l = 61) => `hsl(${h} 94% ${l}%)`;
+  function stroke(ctx, points, color, width = 2) {
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x, y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function curves({ ctx, w, h, t, beat, treble }) {
+    ctx.globalCompositeOperation = "lighter";
+    for (let n = 0; n < 2; n++) {
+      for (let i = 15; i >= 0; i--) {
+        const phase = t - i * 0.06 + n * 3;
+        const points = [];
+        for (let j = 0; j < 4; j++) {
+          const x = bounce(phase * (0.31 + j * 0.08) + j * 1.46 + 0.04 * beat);
+          const y = bounce(phase * (0.57 - j * 0.06) + j * 0.33 + 0.07 * beat);
+          points.push([w * x, h * y]);
+        }
+        const [a, b, c, d] = points;
+        ctx.beginPath();
+        ctx.moveTo(...a);
+        ctx.bezierCurveTo(...b, ...c, ...d);
+        ctx.bezierCurveTo(...c, ...a, ...b);
+        ctx.closePath();
+        ctx.strokeStyle = hue(173 + 118 * n + i * 4 + t * 18, i ? 13 + (15 - i) * 1.3 + treble * 9 : 74);
+        ctx.lineWidth = i ? 1.3 : 3;
+        ctx.stroke();
+      }
+    }
+  }
+  function pipes({ ctx, w, h, t, state, bass, hits, driven }) {
+    const side = min(w, h), size = side * 0.105;
+    state.progress ?? (state.progress = 0);
+    const delta = max(0, t - (state.time ?? 0));
+    state.time = t;
+    state.progress += delta * (driven ? 1.2 : 3);
+    if (driven && hits && state.beat !== hits) state.progress = Math.ceil(state.progress);
+    state.beat = hits;
+    const travel = state.progress;
+    const round = floor(travel / 54);
+    if (state.round !== round || state.width !== w || state.height !== h) {
+      state.height = h;
+      state.width = w;
+      state.round = round;
+      state.tubes = Array.from({ length: 4 }, (_, k) => {
+        const line = [[w * (0.2 + 0.2 * k), h * (0.25 + 0.15 * k)]];
+        for (let j = 0; j < 60; j++) {
+          const [x, y] = line.at(-1);
+          const turn = k * 39 + j * 17 + round * 71;
+          const length = size * (1 + Math.floor(3 * abs(sin(turn * 0.97))));
+          const move = (v, limit) => v + length < limit - size * 0.3 && (v < length || sin(turn * 5) > 0) ? v + length : max(size * 0.3, v - length);
+          line.push((j + k) % 2 ? [move(x, w), y] : [x, move(y, h)]);
+        }
+        return line;
+      });
+    }
+    const r = size * (0.178 + 0.035 * bass);
+    state.tubes.forEach((path, k) => {
+      const reach = 6 + travel % 54;
+      for (let j = 1; j <= Math.ceil(reach); j++) {
+        const a = path[j - 1], b = path[j], f = min(1, reach - j + 1);
+        const end = a.map((v, i) => v + (b[i] - v) * f);
+        const dx = a[0] === b[0] ? r : 0, dy = dx ? 0 : r;
+        const metal = ctx.createLinearGradient(a[0] - dx, a[1] - dy, a[0] + dx, a[1] + dy);
+        const tint = k * 81 + 22;
+        for (const [u, l] of [[0, 13], [0.24, 54], [0.37, 94], [0.48, 55], [0.84, 17], [1, 39]]) metal.addColorStop(u, hue(tint, l));
+        stroke(ctx, [a, end], metal, r * 2);
+        const ball = ctx.createRadialGradient(a[0] - r * 0.38, a[1] - r * 0.45, 0, ...a, r * 1.24);
+        ball.addColorStop(0, "white");
+        ball.addColorStop(0.36, hue(tint));
+        ball.addColorStop(1, hue(tint, 11));
+        ctx.fillStyle = ball;
+        ctx.beginPath();
+        ctx.arc(...a, r * 1.24, 0, tau);
+        ctx.fill();
+      }
+    });
+  }
+  function marquee({ ctx, w, h, t, text, bands }) {
+    const message = Array.from(text?.trim() || document.title?.trim() || "Grand Backgrounds").slice(0, 128);
+    const height = min(h * 0.38, w * 0.23);
+    ctx.font = `900 ${height}px sans-serif`;
+    ctx.textBaseline = "middle";
+    const widths = message.map((c) => ctx.measureText(c).width + height * 0.035);
+    const length = widths.reduce((a, b) => a + b, 0) + height;
+    ctx.shadowBlur = 14;
+    for (let x = w - (t * height * 0.92 + min(w, length * 0.45)) % (w + length); x < w; x += length) {
+      let pen = x;
+      message.forEach((c, i) => {
+        const band = Math.max(0, Math.min(63, floor(pen / w * 64)));
+        ctx.fillStyle = ctx.shadowColor = hue(165 + i * 9 + t * 22);
+        ctx.fillText(c, pen, h * (0.57 - 0.29 * bands[band]));
+        pen += widths[i];
+      });
+    }
+  }
+  function emblem({ ctx, w, h, t, beat, text }) {
+    const x = t * 0.29 + 0.24, y = t * 0.43 + 0.36;
+    const ink = hue(184 + floor(x) * 97 + floor(y) * 56);
+    const size = min(w, h) * 0.105 * (1 + 0.16 * beat);
+    ctx.shadowColor = ink;
+    ctx.shadowBlur = 10;
+    ctx.lineJoin = "round";
+    if (text?.trim()) {
+      ctx.font = `900 ${size}px sans-serif`;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "center";
+      ctx.fillStyle = ink;
+      const width = min(w * 0.5, ctx.measureText(text).width);
+      ctx.fillText(text, width / 2 + (w - width) * bounce(x), size + (h - size * 2) * bounce(y), width);
+      return;
+    }
+    ctx.translate(size + (w - size * 2) * bounce(x), size + (h - size * 2) * bounce(y));
+    for (let i = 0; i < 3; i++) {
+      const r = size * (1 - 0.29 * i);
+      stroke(ctx, [[-r, 0], [0, -r * 0.67], [r, 0], [0, r * 0.67], [-r, 0]], ink, size * 0.086);
+    }
+  }
+  function mesh({ ctx, w, h, t, hits, driven, beat }) {
+    const u = driven ? hits : t * 0.45;
+    const shape = floor(u) % 3;
+    function point(a, b, form) {
+      const x = cos(a) * sin(b), y = cos(b), z = sin(a) * sin(b);
+      if (form === 0) {
+        const m = max(abs(x), abs(y), abs(z)) * 1.33;
+        return [x / m, y / m, z / m];
+      }
+      if (form === 1) return [x, y, z];
+      return [cos(a) * (0.73 + 0.34 * cos(2 * b)), 0.34 * sin(2 * b), sin(a) * (0.73 + 0.34 * cos(2 * b))];
+    }
+    const angle = t * 0.65, size = min(w, h) * 0.32 * (1 + beat * 0.08);
+    for (let family = 0; family < 2; family++) for (let i = 0; i <= 20; i++) {
+      const points = [];
+      for (let j = 0; j <= 60; j++) {
+        const a = tau * (family ? j / 60 : i / 20), b = Math.PI * (family ? i / 20 : j / 60);
+        const first = point(a, b, shape), second = point(a, b, (shape + 1) % 3);
+        const [x, y, z] = first.map((v, k) => v + (second[k] - v) * (driven ? 0 : Math.max(0, u % 1 - 0.5) * 2));
+        const side = x * cos(angle) + z * sin(angle), depth = z * cos(angle) - x * sin(angle);
+        const scale = size / (1 + 0.22 * depth);
+        points.push([w / 2 + scale * side, h / 2 + scale * (y * cos(t * 0.42) - depth * sin(t * 0.42))]);
+      }
+      stroke(ctx, points, hue(163 + family * 70 + i * 2), 1.3);
+    }
+  }
+  function loops({ ctx, w, h, t, mid, density }) {
+    const size = min(w, h) * 0.42;
+    const gear = 3 + floor(density * 4) + 0.44 * sin(t * 0.23) + 0.32 * mid;
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(t * 0.18);
+    for (let pass = 0; pass < 4; pass++) {
+      const path = [];
+      for (let i = 0; i < 980; i++) {
+        const a = t * 2.4 - i * 0.018 + pass * Math.PI / 2;
+        path.push([size * (0.66 * cos(a) + 0.33 * cos(gear * a)), size * (0.66 * sin(a) - 0.33 * sin(gear * a))]);
+      }
+      stroke(ctx, path, hue(167 + pass * 45 + t * 8), 1.45);
+      ctx.fillStyle = "white";
+      ctx.beginPath();
+      ctx.arc(...path[0], 3, 0, tau);
+      ctx.fill();
+    }
+  }
+  function attractor({ ctx, w, h, t, bass }) {
+    let x = 0.12, y = 0.21;
+    const a = -1.52 + 0.24 * cos(t * 0.24) + bass * 0.25, b = 1.55 + 0.25 * sin(t * 0.34);
+    ctx.translate(w / 2, h / 2);
+    const scale = min(w, h) * 0.22;
+    ctx.globalCompositeOperation = "lighter";
+    for (let group = 0; group < 8; group++) {
+      ctx.fillStyle = hue(168 + group * 16, 12);
+      for (let i = 0; i < 3500; i++) {
+        [x, y] = [sin(a * y) - 0.94 * cos(a * x), sin(b * x) + 0.82 * cos(b * y)];
+        ctx.fillRect(x * scale, y * scale, 1.2, 1.2);
+      }
+    }
+  }
+  function life({ ctx, w, h, t, state, density, hits, driven }) {
+    const size = Math.max(4, Math.round(h / (74 * Math.sqrt(density))));
+    const cols = Math.ceil(w / size), rows = Math.ceil(h / size);
+    if (state.cols !== cols || state.rows !== rows) {
+      state.cols = cols;
+      state.rows = rows;
+      state.grid = Uint8Array.from({ length: cols * rows }, (_, i) => sin(i * 17.214 + cos(i * 2.353) * 44) > 0.59 ? 1 : 0);
+      state.next = new Uint8Array(cols * rows);
+      state.generation = 0;
+    }
+    const { grid, next } = state;
+    if (driven && state.hit !== hits) {
+      state.hit = hits;
+      const seed = hits * 1399 % grid.length;
+      for (let i = 0; i < 32; i++) grid[(seed + i % 8 + floor(i / 8) * cols) % grid.length] = Number(i % 3 !== 1);
+    }
+    const generation = floor(t * 6);
+    if (state.generation !== generation) {
+      state.generation = generation;
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        let near = 0;
+        for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+          if (j || k) near += Number(grid[(y + j + rows) % rows * cols + (x + k + cols) % cols] > 0);
+        }
+        const i = y * cols + x;
+        next[i] = near === 3 || near === 2 && grid[i] ? min(255, grid[i] + 1) : 0;
+      }
+      grid.set(next);
+    }
+    const tones = ["#ebfcff", "#71faff", "#06ccbc", "#6566ff", "#cf72ff"];
+    for (let i = 0; i < grid.length; i++) if (grid[i]) {
+      ctx.fillStyle = tones[Math.min(4, grid[i] - 1)];
+      ctx.fillRect(i % cols * size, floor(i / cols) * size, size - 1, size - 1);
+    }
+  }
+  function rotations(pattern) {
+    let cells = [];
+    pattern.split("/").forEach((row, y) => {
+      [...row].forEach((mark, x) => {
+        if (mark === "#") cells.push([x, y]);
+      });
+    });
+    const shapes = [];
+    for (let turn = 0; turn < 4; turn++) {
+      const width = 1 + max(...cells.map(([x]) => x));
+      const height = 1 + max(...cells.map(([, y]) => y));
+      shapes.push({ cells, width, height });
+      cells = cells.map(([x, y]) => [height - 1 - y, x]);
+    }
+    return shapes;
+  }
+  var pieces = ["####", "##/##", "###/.#.", ".##/##.", "##./.##", "#../###", "..#/###"].map(rotations);
+  var blockColors = ["#11dfe9", "#ffda55", "#9f68ff", "#44ea8b", "#ff448a", "#328aff", "#ff9446"];
+  function fits(board, cells, x, y) {
+    return cells.every(([dx, dy]) => y + dy < 0 || board[y + dy]?.[x + dx] === 0);
+  }
+  function clearRows(board) {
+    const remaining = board.filter((row) => row.includes(0));
+    while (remaining.length < board.length) remaining.unshift(new Uint8Array(board[0].length));
+    return remaining;
+  }
+  function nextBlock(game) {
+    const { board, cols, rows } = game;
+    if (!game.bag.length) {
+      game.bag = pieces.map((_, i) => i);
+      for (let i = game.bag.length - 1; i > 0; i--) {
+        const j = floor(Math.random() * (i + 1));
+        [game.bag[i], game.bag[j]] = [game.bag[j], game.bag[i]];
+      }
+    }
+    const type = game.bag.pop();
+    let best = -Infinity;
+    for (const { cells, width, height } of pieces[type]) {
+      for (let x = 0; x <= cols - width; x++) {
+        let y = -height;
+        while (fits(board, cells, x, y + 1)) y++;
+        if (y < 0) continue;
+        for (const [dx, dy] of cells) board[y + dy][x + dx] = type + 1;
+        let score = 0;
+        for (let j = y; j < y + height; j++) {
+          if (!board[j].includes(0)) score += 100;
+        }
+        let previous;
+        for (let i = 0; i < cols; i++) {
+          let top = 0;
+          while (top < rows && !board[top][i]) top++;
+          if (previous !== void 0) score -= abs(previous - top);
+          previous = top;
+          score += top;
+          for (let j = top + 1; j < rows; j++) if (!board[j][i]) score -= 12;
+        }
+        for (const [dx, dy] of cells) board[y + dy][x + dx] = 0;
+        if (score > best) {
+          best = score;
+          game.active = { cells, x, y: -height, target: y, color: type + 1 };
+        }
+      }
+    }
+    if (!game.active) {
+      for (const row of board) row.fill(0);
+      game.bag.push(type);
+      nextBlock(game);
+    }
+  }
+  function stepBlocks(game) {
+    if (game.flash) {
+      if (--game.flash) return;
+      game.board = clearRows(game.board);
+      nextBlock(game);
+      return;
+    }
+    const piece = game.active;
+    if (piece.y < piece.target) {
+      piece.y++;
+      return;
+    }
+    for (const [dx, dy] of piece.cells) game.board[piece.y + dy][piece.x + dx] = piece.color;
+    game.active = null;
+    if (game.board.some((row) => !row.includes(0))) game.flash = 3;
+    else nextBlock(game);
+  }
+  function createBoard(cols, rows) {
+    const game = { cols, rows, board: Array.from({ length: rows }, () => new Uint8Array(cols)), bag: [], flash: 0 };
+    nextBlock(game);
+    return game;
+  }
+  function blocks({ ctx, w, h, t, hits, driven, state, density }) {
+    const rows = max(8, Math.round(14 * Math.sqrt(density)));
+    const cols = max(4, Math.round(w * rows / h));
+    const size = min(w / cols, h / rows);
+    if (state.game?.cols !== cols || state.game.rows !== rows) {
+      state.game = createBoard(cols, rows);
+      state.progress = 0;
+      for (let n = 0; n < Math.ceil(cols * 0.75); n++) {
+        do {
+          stepBlocks(state.game);
+        } while (state.game.active?.y >= 0);
+      }
+    }
+    const game = state.game;
+    state.progress += min(0.25, max(0, t - (state.previous ?? t))) * rows * (driven ? 1.2 : 2);
+    state.previous = t;
+    if (driven && hits && state.hit !== hits && game.active) {
+      state.progress = game.active.target - game.active.y + 1;
+    }
+    state.hit = hits;
+    while (state.progress >= 1) {
+      stepBlocks(game);
+      state.progress--;
+    }
+    const tile = (x, y, tint) => {
+      const glass = ctx.createLinearGradient(x, y, x + size * 0.38, y + size);
+      glass.addColorStop(0, "#fff");
+      glass.addColorStop(0.15, tint);
+      glass.addColorStop(0.75, tint);
+      glass.addColorStop(1, "#14143b");
+      ctx.fillStyle = glass;
+      ctx.strokeStyle = tint;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x + 1, y + 1, Math.max(0.5, size - 2), Math.max(0.5, size - 2), size * 0.14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#07143963";
+      ctx.fillRect(x + 0.19 * size, y + 0.26 * size, size * 0.62, size * 0.58);
+    };
+    ctx.translate((w - cols * size) / 2, h - rows * size);
+    game.board.forEach((row, y) => {
+      const flash = game.flash && !row.includes(0);
+      row.forEach((color, x) => {
+        if (color) tile(x * size, y * size, flash ? "#efffff" : blockColors[color - 1]);
+      });
+    });
+    const piece = game.active;
+    if (piece) {
+      const y = min(piece.target, piece.y + state.progress);
+      for (const [dx, dy] of piece.cells) tile((piece.x + dx) * size, (y + dy) * size, blockColors[piece.color - 1]);
+    }
+  }
+  var drawings = {
+    "pipes": pipes,
+    "bouncing-curves": curves,
+    "scrolling-text": marquee,
+    "wireframe": mesh,
+    "bouncing-logo": emblem,
+    "falling-blocks": blocks,
+    "game-of-life": life,
+    "looping-curves": loops,
+    "strange-attractors": attractor
+  };
+  function createDrawing(gl, slug) {
+    const paint = drawings[slug];
+    const sheet = document.createElement("canvas"), ctx = sheet.getContext("2d", { alpha: false });
+    const texture = gl.createTexture(), state = {};
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    return {
+      draw(picture, bands, hits, driven, felt) {
+        const { engine, elapsed, flow } = picture;
+        const scale = min(1, 1024 / gl.canvas.width, 768 / gl.canvas.height);
+        const w = max(1, Math.round(gl.canvas.width * scale)), h = max(1, Math.round(gl.canvas.height * scale));
+        const resized = sheet.width !== w || sheet.height !== h;
+        if (resized) {
+          sheet.width = w;
+          sheet.height = h;
+        }
+        ctx.save();
+        ctx.fillStyle = "#040618";
+        ctx.fillRect(0, 0, w, h);
+        const [bass, mid, treble, beat] = felt;
+        const time = (elapsed + flow) / 3.5;
+        const frame = {
+          ctx,
+          w,
+          h,
+          t: time,
+          state,
+          density: engine.density,
+          text: engine.text,
+          bands,
+          hits,
+          driven,
+          bass,
+          mid,
+          treble,
+          beat
+        };
+        paint(frame);
+        ctx.restore();
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        if (!state.uploaded || resized) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+          state.uploaded = true;
+        } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+      },
+      destroy() {
+        gl.deleteTexture(texture);
+      }
+    };
+  }
+
   // js/audio.js
   var BANDS = { bass: [25, 160], mid: [160, 2200], treble: [2200, 11e3] };
   var clamp01 = (value) => Math.min(1, Math.max(0, Number(value) || 0));
@@ -2046,8 +2898,26 @@ void main() {
     };
     element?.addEventListener("play", wake);
     wake();
+    let meter, samples, detailed;
     const bins = new Uint8Array(analyser.frequencyBinCount);
+    function sampleScope() {
+      if (!meter) {
+        meter = context.createAnalyser();
+        meter.fftSize = 4096;
+        meter.smoothingTimeConstant = 0.35;
+        analyser.connect(meter);
+        detailed = new Uint8Array(meter.frequencyBinCount);
+        samples = new Float32Array(meter.fftSize);
+      }
+      meter.getByteFrequencyData(detailed);
+      meter.getFloatTimeDomainData(samples);
+      return { bins: detailed, hz: context.sampleRate / meter.fftSize, waveform: samples };
+    }
     return {
+      sampleScope,
+      get paused() {
+        return !!element?.paused || context.state !== "running";
+      },
       read(seconds) {
         analyser.getByteFrequencyData(bins);
         return tracker.update(bins, context.sampleRate / analyser.fftSize, seconds);
@@ -2059,6 +2929,7 @@ void main() {
         return tracker.moments;
       },
       destroy() {
+        if (meter) analyser.disconnect(meter);
         element?.removeEventListener("play", wake);
         release();
       }
@@ -2070,12 +2941,12 @@ void main() {
   var DEFAULTS = { colors: ["random"], every: [3, 10], beats: 0, moments: false, style: "tug", order: "sequence", duration: 800 };
   var SHORTEST = 1 / 3;
   var within = (value) => Array.isArray(value) ? value[0] + Math.random() * (value[1] - value[0]) : value;
-  var clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  var clamp2 = (value, low, high) => Math.min(high, Math.max(low, value));
   var ease = (t) => t * t * (3 - 2 * t);
-  var toHex = (parts) => `#${parts.map((part) => Math.round(clamp(part, 0, 1) * 255).toString(16).padStart(2, "0")).join("")}`;
+  var toHex = (parts) => `#${parts.map((part) => Math.round(clamp2(part, 0, 1) * 255).toString(16).padStart(2, "0")).join("")}`;
   var toParts = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
   var toward = (hex, goal, share) => toHex(toParts(hex).map((part) => part + (goal - part) * share));
-  function hue(turn, strength, lightness) {
+  function hue2(turn, strength, lightness) {
     const reach = strength * Math.min(lightness, 1 - lightness), at = (step) => {
       const place = (step + turn * 12) % 12;
       return lightness - reach * Math.max(-1, Math.min(place - 3, 9 - place, 1));
@@ -2086,7 +2957,7 @@ void main() {
     if (entry === "random") {
       const turn = (hueNow.value + 0.22 + Math.random() * 0.56) % 1;
       hueNow.value = turn;
-      return { custom: true, colors: [hue(turn, 0.7, 0.08), hue((turn + Math.random() * 0.1) % 1, 0.85, 0.48), hue((turn + 0.08 + Math.random() * 0.12) % 1, 0.95, 0.8)] };
+      return { custom: true, colors: [hue2(turn, 0.7, 0.08), hue2((turn + Math.random() * 0.1) % 1, 0.85, 0.48), hue2((turn + 0.08 + Math.random() * 0.12) % 1, 0.95, 0.8)] };
     }
     if (typeof entry === "string" && !entry.startsWith("#")) return { custom: COLOR_PRESETS[entry].custom, colors: [...COLOR_PRESETS[entry].colors] };
     const list = [entry].flat();
@@ -2138,7 +3009,7 @@ void main() {
     function pullRope(step, { bass, treble, listening }) {
       const length = Math.max(0.15, wanted.duration / 1e3);
       if (surge) {
-        pull = clamp(pull + surge * step * 2 / length, -1, 1);
+        pull = clamp2(pull + surge * step * 2 / length, -1, 1);
         speed = 0;
         if (pull !== surge) return;
         const winner = surge > 0 ? 1 : 0;
@@ -2161,10 +3032,10 @@ void main() {
       if (listening && (bass || treble)) {
         const lead = bass - treble;
         mean += (lead - mean) * Math.min(1, step / 3);
-        goal = clamp((lead - mean) * 2.2, -0.8, 0.8);
+        goal = clamp2((lead - mean) * 2.2, -0.8, 0.8);
       } else goal = 0.34 * Math.sin(clock * 2.3) + 0.26 * Math.sin(clock * 3.7 + 1.3) + 0.16 * Math.sin(clock * 0.9 + 4);
       speed += ((goal - pull) * 34 - speed * 8) * step;
-      pull = clamp(pull + speed * step, -0.99, 0.99);
+      pull = clamp2(pull + speed * step, -0.99, 0.99);
     }
     return {
       get done() {
@@ -2729,12 +3600,13 @@ void main() {
   var NAMES = { blend: BLEND_MODES, transition: [...TRANSITIONS, "never"], morphType: MORPH_TYPES, pulse: PULSES, order: ["sequence", "shuffle"] };
   var TRIGGERS = Object.freeze(["every", "beats", "moments"]);
   var SWITCHES = { true: true, 1: true, false: false, 0: false };
-  var clamp2 = (value, low, high) => Math.min(high, Math.max(low, value));
+  var clamp3 = (value, low, high) => Math.min(high, Math.max(low, value));
   var given = (value) => value !== void 0 && value !== null && value !== "";
-  var percent = (value, fallback) => given(value) && Number.isFinite(Number(value)) ? clamp2(Number(value), 0, 100) : fallback;
+  var percent = (value, fallback) => given(value) && Number.isFinite(Number(value)) ? clamp3(Number(value), 0, 100) : fallback;
   function defaultSettings(effect = 0) {
     const { slug, defaults } = getEffect(effect);
-    return { ...DEFAULT_SETTINGS, palette: "original", colors: [...COLOR_PRESETS.original.colors], storm: defaults.storm || DEFAULT_SETTINGS.storm, lightning: slug !== "snowstorm" };
+    const meter = slug === "spectrum-bars" || slug === "oscilloscope";
+    return { ...DEFAULT_SETTINGS, ...meter ? { bass: 50, mid: 50, treble: 50 } : {}, palette: "original", colors: [...COLOR_PRESETS.original.colors], storm: defaults.storm || DEFAULT_SETTINGS.storm, lightning: slug !== "snowstorm" };
   }
   function readSpan(value, low) {
     const list = (Array.isArray(value) ? value : [value]).map(Number);
@@ -2766,7 +3638,7 @@ void main() {
       if (names.includes(source[key])) result[key] = source[key];
       else wrong(`unknown ${key} "${source[key]}". Choose ${names.join(", ")}.`);
     }
-    if (given(source.duration) && Number.isFinite(Number(source.duration))) result.duration = clamp2(Number(source.duration), 0, 6e4);
+    if (given(source.duration) && Number.isFinite(Number(source.duration))) result.duration = clamp3(Number(source.duration), 0, 6e4);
     return Object.keys(result).length ? result : true;
   }
   function readTriggers(source = {}) {
@@ -2794,11 +3666,12 @@ void main() {
       if (key === "pulse" && value === false) return "none";
       if (!lenient) throw new RangeError(`Unknown ${key} "${value}". Choose ${names.filter((name) => name !== "auto").join(", ")}.`);
     });
-    put("transitionDuration", (value) => Number.isFinite(Number(value)) ? clamp2(Number(value), 0, 6e4) : void 0);
+    put("transitionDuration", (value) => Number.isFinite(Number(value)) ? clamp3(Number(value), 0, 6e4) : void 0);
+    put("text", (value) => typeof value === "string" ? value.slice(0, 256) : void 0);
     put("palette", (value) => value === "custom" || Object.hasOwn(COLOR_PRESETS, value) ? value : void 0);
     put("colors", (value) => Array.isArray(value) && value.length >= 1 && value.length <= MAX_COLORS && value.every(isHex) ? value.map((hex) => hex.toLowerCase()) : void 0);
     put("tint", (value) => TINTS.includes(value) ? value : void 0);
-    for (const key of ["galaxyMin", "galaxyMax"]) put(key, (value) => Number.isFinite(Number(value)) ? clamp2(Math.round(Number(value)), GALAXY_LIMITS.min, GALAXY_LIMITS.max) : void 0);
+    for (const key of ["galaxyMin", "galaxyMax"]) put(key, (value) => Number.isFinite(Number(value)) ? clamp3(Math.round(Number(value)), GALAXY_LIMITS.min, GALAXY_LIMITS.max) : void 0);
     put("colorCycle", (value) => readColorCycle(value, lenient));
     put("storm", (value) => STORMS.includes(value) ? value : void 0);
     for (const key of ["lightning", "vary", "hidden"]) put(key, (value) => SWITCHES[String(value)]);
@@ -2860,6 +3733,7 @@ void main() {
       felt: [settings.bass, settings.mid, settings.treble, settings.bass].map((value) => value / 50),
       reactivity: (settings.bass + settings.mid + settings.treble) / 150,
       range: TINTS.indexOf(settings.tint),
+      text: settings.text,
       palette: settings.palette,
       colors: settings.colors,
       galaxyMin: settings.galaxyMin,
@@ -2882,9 +3756,9 @@ void main() {
       ...WEATHER_STYLES.includes(getEffect(effect).slug) ? { storm: STORMS[1 + Math.floor(random() * 3)] } : {}
     };
   }
-  var VERSION = "1.1.0";
+  var VERSION = "1.2.0";
   var CDN_BASE = `https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v${VERSION}/`;
-  var OWN_COLORS = ["starfield", ...WEATHER_STYLES, "falling-leaves", "cherry-blossoms", "fireflies", "fog", "bubbles", "confetti", "hearts"];
+  var OWN_COLORS = ["spectrum-bars", "oscilloscope", "falling-blocks", "synthwave", "falling-code", "fire", "pixel-landscape", "plasma", "starfield", ...WEATHER_STYLES, "falling-leaves", "cherry-blossoms", "fireflies", "fog", "bubbles", "confetti", "hearts"];
 
   // js/weather.js
   var STRENGTH = { off: 0, light: 0.3, steady: 0.62, heavy: 1 };
@@ -3066,13 +3940,13 @@ void main() {
   }
 
   // js/renderer.js
-  var UNIFORMS = ["resolution", "elapsedSeconds", "pointerPosition", "density", "bend", "patternScale", "pointerInfluence", "brightness", "contrast", "colorRange", "firstColors", "secondColors", "recolored", "colorFront", "audio", "audioFlow", "weather", "seeThrough"];
+  var UNIFORMS = ["resolution", "elapsedSeconds", "pointerPosition", "density", "bend", "patternScale", "pointerInfluence", "brightness", "contrast", "colorRange", "firstColors", "secondColors", "recolored", "colorFront", "audio", "audioFlow", "weather", "seeThrough", "bands", "caps", "trace", "studio", "audioGain"];
   var SEE_THROUGH = ["starfield", "galaxies", "aurora", "caustics", "circuit", "embers-rising", "truchet", "magnetic-fields", "ripple-glass", "galaxy", "frost", "neon-city", "rainstorm", "snowstorm", "falling-leaves", "cherry-blossoms", "fireflies", "fog", "bubbles", "confetti", "hearts"];
   var NAVY = "#070816";
   var ABOVE = "2147483000";
   var EASE_MS = 300;
   var pickOne = (list) => list[Math.floor(Math.random() * list.length)];
-  var clamp3 = (value, low, high) => Math.min(high, Math.max(low, value));
+  var clamp4 = (value, low, high) => Math.min(high, Math.max(low, value));
   var finite = (value, fallback) => value === void 0 || value === null || value === "" || !Number.isFinite(Number(value)) ? fallback : Number(value);
   var given2 = (value) => value !== void 0 && value !== null;
   var ease2 = (t) => t * t * (3 - 2 * t);
@@ -3104,12 +3978,13 @@ void main() {
         backing: "background" in source ? readBackground(source.background) : now.backing,
         position: source.position ?? now.position,
         clearDark: source.clearDark === void 0 ? now.clearDark : Boolean(source.clearDark),
+        scanlines: percent(source.scanlines, now.scanlines),
         quality: percent(source.quality, now.quality),
         defaults: mergeSettings(now.defaults, read.settings),
         triggers: Object.fromEntries(Object.entries(triggers).filter(([, value]) => value !== null))
       };
     }
-    let scene = readPlacement(options, { background: void 0, backing: null, position: "behind", clearDark: false, quality: 100, defaults: {}, triggers: {} });
+    let scene = readPlacement(options, { background: void 0, backing: null, position: "behind", clearDark: false, scanlines: 0, quality: 100, defaults: {}, triggers: {} });
     const warned = /* @__PURE__ */ new Set();
     const warn = (text) => {
       if (!warned.has(text)) {
@@ -3138,6 +4013,16 @@ void main() {
     let groups = [];
     let layers = [];
     let audio = null, manual = null, levels = { ...SILENCE }, manualBeats = 0;
+    let scope, spectrum, waveform;
+    const quietBands = new Float32Array(64);
+    function readScope(seconds) {
+      if (!layers.some(({ picture, change }) => DETAILS.includes(picture.style.slug) || DETAILS.includes(change?.from?.style.slug))) {
+        scope = null;
+        return;
+      }
+      scope ?? (scope = createScope());
+      scope.update(seconds, audio || (manual ? { spectrum, waveform } : null), levels);
+    }
     let sound = null, volume = 0.6;
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: true, premultipliedAlpha: true });
     const staying = () => layers.filter((layer) => !layer.leaving);
@@ -3212,10 +4097,12 @@ void main() {
     };
     const ownColors = ({ palette, colors }) => ({ custom: palette !== "original", colors });
     function dropPicture(picture) {
-      if (picture?.particles) {
-        if (!lost) picture.particles.destroy();
-        picture.particles = null;
+      if (!picture) return;
+      if (!lost) {
+        picture.particles?.destroy();
+        picture.drawing?.destroy();
       }
+      picture.particles = picture.drawing = null;
     }
     function prepare(picture) {
       if (!ready || lost) return;
@@ -3247,6 +4134,19 @@ void main() {
       gl.uniform1f(uniforms.brightness, engine.brightness);
       gl.uniform1f(uniforms.contrast, engine.contrast);
       gl.uniform1i(uniforms.colorRange, engine.range);
+      const reactive = engine.reactivity > 0;
+      const bands = reactive ? scope?.bands : quietBands;
+      if (uniforms.studio) {
+        picture.drawing ?? (picture.drawing = createDrawing(gl, picture.style.slug));
+        picture.drawing.draw(picture, bands, beatCount(), listening() && engine.felt[3] > 0, felt);
+        gl.uniform1i(uniforms.studio, 0);
+      }
+      if (uniforms.audioGain) gl.uniform3f(uniforms.audioGain, engine.felt[0], engine.felt[1], engine.felt[2]);
+      if (uniforms.bands) {
+        gl.uniform1fv(uniforms.bands, bands);
+        if (uniforms.caps) gl.uniform1fv(uniforms.caps, scope.peaks);
+      }
+      if (uniforms.trace) gl.uniform1fv(uniforms.trace, scope.wave);
       gl.uniform4f(uniforms.audio, ...felt);
       gl.uniform1f(uniforms.audioFlow, picture.flow);
       gl.uniform4f(uniforms.weather, ...picture.weather ? picture.weather.uniform : [0, 0, 1, 0]);
@@ -3257,6 +4157,7 @@ void main() {
       gl.uniform2f(uniforms.recolored, first.custom ? 1 : 0, second.custom ? 1 : 0);
       gl.uniform4f(uniforms.colorFront, ...cycle ? cycle.front : [0, 0, 0, 0]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (uniforms.studio) gl.bindTexture(gl.TEXTURE_2D, null);
     }
     function drawLayer(layer, seeThrough) {
       const now = compositor.acquire();
@@ -3276,7 +4177,7 @@ void main() {
     }
     function strength(layer) {
       const { pulse } = layer.settings, drive = pulse !== "none" && listening() ? 0.15 + 0.85 * Math.min(1, levels[pulse]) : 1;
-      return clamp3(layer.presence * layer.shown * drive, 0, 1);
+      return clamp4(layer.presence * layer.shown * drive, 0, 1);
     }
     const bendOf = (layer) => layer.presence * layer.bend;
     const hidesScenery = (layer, bare) => !bare || (shown()[0] || layers[0]) !== layer;
@@ -3288,12 +4189,13 @@ void main() {
       const release2 = (image) => {
         if (image && !image.shared) compositor.release(image);
       };
-      if (visible.length === 1 && !picture && !clearDark && !visible[0].change && !bender && strength(visible[0]) > 0.998) {
+      if (!scene.scanlines && visible.length === 1 && !picture && !clearDark && !visible[0].change && !bender && strength(visible[0]) > 0.998) {
         drawPicture(visible[0].picture, null, hidesScenery(visible[0], bare), visible[0].cycle);
         return;
       }
       if (!visible.length) {
-        if (picture) compositor.copy(picture, null);
+        if (picture && scene.scanlines) compositor.crt(picture, scene.scanlines / 100, clock, levels.bass);
+        else if (picture) compositor.copy(picture, null);
         else {
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
           gl.clearColor(0, 0, 0, 0);
@@ -3309,18 +4211,25 @@ void main() {
           pageMorph.capture(compositor, over, bend, sizes());
           if (scene.position === "behind") bend = 0;
         }
-        const joined = index < visible.length - 1 ? compositor.acquire() : null;
+        const joined = index < visible.length - 1 || scene.scanlines ? compositor.acquire() : null;
         compositor.join(picture, over, layer.settings.blend, strength(layer), clock, joined, { bend: picture ? bend : 0, clearDark });
         compositor.release(over);
         release2(picture);
         picture = joined;
       });
+      if (scene.scanlines) {
+        compositor.crt(picture, scene.scanlines / 100, clock, levels.bass);
+        release2(picture);
+      }
     }
-    function draw() {
-      if (ready && !lost && !destroyed) compose();
+    function draw(seconds = 0) {
+      if (!ready || lost || destroyed) return;
+      readScope(seconds);
+      compose();
     }
     const listening = () => Boolean(audio || manual);
     function checkListeners() {
+      if (staying().some((layer) => DETAILS.includes(layer.picture.style.slug))) return;
       const responds = ({ group, settings: { pulse, bass, mid, treble, colorCycle } }) => pulse !== "none" || bass || mid || treble || triggersOf(group).beats || triggersOf(group).moments || colorCycle?.beats || colorCycle?.moments;
       if (staying().length && !staying().some(responds)) warn("music is connected, but no background responds to it yet. Try bass: 60, mid: 30, treble: 20 on one of them, or defaultBass, defaultMid and defaultTreble for all");
     }
@@ -3400,7 +4309,7 @@ void main() {
       }
       if (!pageLayer()) closePageMorph();
       if (sound) hearWeather();
-      if (compositor.size && layers.length < 2 && !layers[0]?.change && !backingKind() && !clearing()) compositor.trim();
+      if (!scene.scanlines && compositor.size && layers.length < 2 && !layers[0]?.change && !backingKind() && !clearing()) compositor.trim();
       changeByThemselves(seconds);
     }
     function hearWeather() {
@@ -3426,7 +4335,7 @@ void main() {
       last = now;
       if (pageLayer()) pageMorph?.guard.frame(now);
       advance(seconds);
-      draw();
+      draw(seconds);
       schedule();
     }
     function openPageMorph() {
@@ -3506,7 +4415,7 @@ void main() {
       layers = groups.flatMap((group) => group.layers);
     }
     function put(item, list, index, stays) {
-      const place = list.filter(stays), next = index === void 0 ? null : place[clamp3(Math.round(finite(index, place.length)), 0, place.length)];
+      const place = list.filter(stays), next = index === void 0 ? null : place[clamp4(Math.round(finite(index, place.length)), 0, place.length)];
       list.splice(next ? list.indexOf(next) : list.length, 0, item);
     }
     function find(name) {
@@ -3570,7 +4479,7 @@ void main() {
       return true;
     }
     const announce = (layer) => options.onEffectChange?.(layer.handle, api);
-    const fadeTime = (layer, { duration } = {}) => duration === void 0 && transitionOf(layer.settings) === "cut" ? 0 : clamp3(finite(duration, layer.settings.transitionDuration), 0, 6e4);
+    const fadeTime = (layer, { duration } = {}) => duration === void 0 && transitionOf(layer.settings) === "cut" ? 0 : clamp4(finite(duration, layer.settings.transitionDuration), 0, 6e4);
     function changeGroup(group, { group: name, hidden, backgrounds, ...request }) {
       const triggers = readTriggers(request), settings = Object.fromEntries(Object.entries(request).filter(([key]) => !TRIGGERS.includes(key))), used = new Set(names());
       used.delete(String(group.name));
@@ -3750,7 +4659,7 @@ void main() {
     };
     function nextEffect(layer) {
       const { effects: effects2, order } = layer.settings, others = staying().filter((item) => item !== layer).map((item) => item.picture.style.slug), now = layer.picture.style.slug;
-      const wanted = effects2?.filter((slug) => styles2.some((item) => item.slug === slug)), all = wanted?.length ? wanted : styles2.map((item) => item.slug);
+      const wanted = effects2?.filter((slug) => styles2.some((item) => item.slug === slug)), all = wanted?.length ? wanted : styles2.map((item) => item.slug).filter(ordinary);
       const free = (slug) => slug !== now && !others.includes(slug);
       const clear = !wanted?.length && shown()[0] !== layer ? all.filter((slug) => SEE_THROUGH.includes(slug)) : [], pool = clear.some(free) ? clear : all;
       if (order === "shuffle") return pickOne(pool.filter(free));
@@ -3868,6 +4777,10 @@ void main() {
       get backgrounds() {
         return staying().map((layer) => layer.handle);
       },
+      // Include scheduled styles so switching within a group keeps the same audio input.
+      get needsDetailedAudio() {
+        return staying().some(({ picture, settings }) => DETAILS.includes(picture.style.slug) || settings.effects?.some((slug) => DETAILS.includes(slug)));
+      },
       get changing() {
         return layers.some((layer) => Boolean(layer.change) || layer.leaving || layer.presence !== goal(layer));
       },
@@ -3879,8 +4792,8 @@ void main() {
       },
       /** The scene as it was asked for. Pass it to start() to get it back. */
       getConfig() {
-        const { background, position, clearDark, quality, defaults, triggers } = scene;
-        return { ...background === void 0 ? {} : { background }, position, clearDark, quality, ...copy(nameDefaults({ ...defaults, ...triggers })), groups: live().map(describe) };
+        const { background, position, clearDark, scanlines, quality, defaults, triggers } = scene;
+        return { ...background === void 0 ? {} : { background }, position, clearDark, scanlines, quality, ...copy(nameDefaults({ ...defaults, ...triggers })), groups: live().map(describe) };
       },
       /** Add a group on top, or at a place in the list. Returns its name, which is a number when you give none. */
       add(request = {}, { index } = {}) {
@@ -3953,6 +4866,7 @@ void main() {
         audio?.destroy();
         audio = input;
         manual = null;
+        scope = null;
         for (const { timer } of groups) if (timer) timer.lastBeat = timer.lastMoment = 0;
         setTimeout(() => {
           if (audio === input) checkListeners();
@@ -3969,6 +4883,8 @@ void main() {
         for (const key of PULSES) if (key !== "none" && values[key] !== void 0) next[key] = percent(values[key], 0) / 100;
         if (values.level === void 0) next.level = next.bass * 0.5 + next.mid * 0.3 + next.treble * 0.2;
         if (next.beat > 0.8 && !(manual?.beat > 0.8)) manualBeats++;
+        if (values.spectrum !== void 0 || !manual) spectrum = readSamples(values.spectrum, 64);
+        if (values.waveform !== void 0 || !manual) waveform = readSamples(values.waveform, 256, true);
         manual = next;
         levels = { ...next };
         refresh();
@@ -3978,6 +4894,7 @@ void main() {
         assertActive();
         audio?.destroy();
         audio = manual = null;
+        scope = null;
         levels = { ...SILENCE };
         refresh();
         return api;
@@ -4052,7 +4969,7 @@ void main() {
     on(window, "resize", resize);
     on(window, "pointermove", (event) => {
       const rect = canvas.getBoundingClientRect();
-      pointer = [clamp3((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1), clamp3(1 - (event.clientY - rect.top) / Math.max(1, rect.height), 0, 1)];
+      pointer = [clamp4((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1), clamp4(1 - (event.clientY - rect.top) / Math.max(1, rect.height), 0, 1)];
       if (!frameId && layers.some((layer) => layer.settings.pointer > 0)) draw();
     });
     on(document, "visibilitychange", () => {
@@ -4071,7 +4988,7 @@ void main() {
       backdrop?.forget();
       pageMorph?.destroy();
       pageMorph = null;
-      for (const layer of layers) layer.picture.particles = null;
+      for (const layer of layers) dropPicture(layer.picture);
     });
     on(canvas, "webglcontextrestored", () => {
       try {
@@ -4111,7 +5028,7 @@ void main() {
       return SHARED_GLSL + own;
     } } : { id, slug, layer: createGalaxyLayer };
   });
-  var effects = Object.freeze(EFFECTS.map(({ slug, name, description }) => Object.freeze({ slug, name, description })));
+  var effects = Object.freeze(EFFECTS.map(({ slug, name, description }) => Object.freeze({ slug, name, description, needsDetailedAudio: DETAILS.includes(slug) })));
   var palettes = Object.freeze(Object.keys(COLOR_PRESETS));
   var morphTypes = Object.freeze(MORPH_TYPES.filter((name) => name !== "auto"));
   function start(options = {}) {

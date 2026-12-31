@@ -129,14 +129,35 @@ export function createAudioInput(input) {
   const wake = () => { if (context.state === 'suspended') context.resume?.().catch(() => {}); };
   element?.addEventListener('play', wake);
   wake();
+  // The beat tracker keeps its short window. Attach the finer meter lazily;
+  // never change a host's analyser or connect another route to the speakers.
+  let meter, samples, detailed;
   const bins = new Uint8Array(analyser.frequencyBinCount);
+  function sampleScope() {
+    if (!meter) {
+      meter = context.createAnalyser();
+      meter.fftSize = 4096;
+      meter.smoothingTimeConstant = .35;
+      analyser.connect(meter);
+      detailed = new Uint8Array(meter.frequencyBinCount);
+      samples = new Float32Array(meter.fftSize);
+    }
+    meter.getByteFrequencyData(detailed);
+    meter.getFloatTimeDomainData(samples);
+    return { bins: detailed, hz: context.sampleRate / meter.fftSize, waveform: samples };
+  }
   return {
+    sampleScope,
+    get paused() { return !!element?.paused || context.state !== 'running'; },
     read(seconds) {
       analyser.getByteFrequencyData(bins);
       return tracker.update(bins, context.sampleRate / analyser.fftSize, seconds);
     },
     get beats() { return tracker.beats; },
     get moments() { return tracker.moments; },
-    destroy() { element?.removeEventListener('play', wake); release(); },
+    destroy() {
+      if (meter) analyser.disconnect(meter);
+      element?.removeEventListener('play', wake); release();
+    },
   };
 }

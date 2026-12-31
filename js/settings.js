@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, COLOR_PRESETS } from './config.js';
-import { EFFECTS, getEffect } from './catalog.js';
+import { EFFECTS, getEffect, ordinary } from './catalog.js';
 import { CYCLE_STYLES, SHORTEST } from './color-cycle.js';
 import { BLEND_MODES, TRANSITIONS } from './compositor.js';
 
@@ -43,7 +43,8 @@ export const percent = (value, fallback) => (given(value) && Number.isFinite(Num
 /** The settings a layer has when nothing but its effect is chosen. */
 export function defaultSettings(effect = 0) {
   const { slug, defaults } = getEffect(effect);
-  return { ...DEFAULT_SETTINGS, palette: 'original', colors: [...COLOR_PRESETS.original.colors], storm: defaults.storm || DEFAULT_SETTINGS.storm, lightning: slug !== 'snowstorm' };
+  const meter = slug === 'spectrum-bars' || slug === 'oscilloscope';
+  return { ...DEFAULT_SETTINGS, ...(meter ? { bass: 50, mid: 50, treble: 50 } : {}), palette: 'original', colors: [...COLOR_PRESETS.original.colors], storm: defaults.storm || DEFAULT_SETTINGS.storm, lightning: slug !== 'snowstorm' };
 }
 
 // Each value is a number, or [low, high] for a new random one every time.
@@ -94,6 +95,7 @@ export function readSettings(source = {}, { lenient = false } = {}) {
     if (!lenient) throw new RangeError(`Unknown ${key} "${value}". Choose ${names.filter(name => name !== 'auto').join(', ')}.`);
   });
   put('transitionDuration', value => (Number.isFinite(Number(value)) ? clamp(Number(value), 0, 60000) : undefined));
+  put('text', value => typeof value === 'string' ? value.slice(0,256) : undefined);
   put('palette', value => (value === 'custom' || Object.hasOwn(COLOR_PRESETS, value) ? value : undefined));
   put('colors', value => (Array.isArray(value) && value.length >= 1 && value.length <= MAX_COLORS && value.every(isHex) ? value.map(hex => hex.toLowerCase()) : undefined));
   put('tint', value => (TINTS.includes(value) ? value : undefined));
@@ -166,6 +168,7 @@ export function engineOptions(effect, settings) {
     felt: [settings.bass, settings.mid, settings.treble, settings.bass].map(value => value / 50),
     reactivity: (settings.bass + settings.mid + settings.treble) / 150,
     range: TINTS.indexOf(settings.tint),
+    text: settings.text,
     palette: settings.palette, colors: settings.colors,
     galaxyMin: settings.galaxyMin, galaxyMax: settings.galaxyMax,
     storm: settings.storm, lightning: settings.lightning,
@@ -182,7 +185,7 @@ export function randomSettings(effect, random = Math.random) {
   };
 }
 
-const SCENE_DEFAULTS = { position: 'behind', clearDark: false, quality: 100 };
+const SCENE_DEFAULTS = { position: 'behind', clearDark: false, scanlines: 0, quality: 100 };
 const same = (one, two) => JSON.stringify(one) === JSON.stringify(two);
 /** A scene as short plain data, without anything that says what would happen anyway. */
 export function compactScene(scene) {
@@ -226,11 +229,12 @@ export function readScene(hash = '') {
   if (typeof saved.background === 'string' && saved.background.length <= MAX_BACKGROUND) scene.background = saved.background;
   if (POSITIONS.includes(saved.position)) scene.position = saved.position;
   if (typeof saved.clearDark === 'boolean') scene.clearDark = saved.clearDark;
+  scene.scanlines = percent(saved.scanlines, 0);
   scene.quality = percent(saved.quality, 100);
   return scene;
 }
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 export const CDN_BASE = `https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v${VERSION}/`;
 /** A scene written as JavaScript, with each short background on its own line. */
 export function formatScene(scene) {
@@ -251,11 +255,12 @@ export function makeSnippet(scene, prefix = CDN_BASE) {
 }
 
 // Starfield's approved look and the scenes with natural colours open as they are.
-const OWN_COLORS = ['starfield', ...WEATHER_STYLES, 'falling-leaves', 'cherry-blossoms', 'fireflies', 'fog', 'bubbles', 'confetti', 'hearts'];
+const OWN_COLORS = ['spectrum-bars','oscilloscope','falling-blocks','synthwave','falling-code','fire','pixel-landscape','plasma','starfield', ...WEATHER_STYLES, 'falling-leaves', 'cherry-blossoms', 'fireflies', 'fog', 'bubbles', 'confetti', 'hearts'];
 /** Ordinary visits are fresh; a shared scene always takes precedence. */
 export function openingScene(hash = '', random = Math.random) {
   const saved = readScene(hash);
   if (saved) return saved;
-  const { slug } = EFFECTS[Math.min(EFFECTS.length - 1, Math.floor(random() * EFFECTS.length))];
+  const pool = EFFECTS.filter(({ slug }) => ordinary(slug));
+  const { slug } = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
   return { ...SCENE_DEFAULTS, groups: [{ backgrounds: [{ effect: slug, ...(OWN_COLORS.includes(slug) ? {} : { palette: 'ocean' }) }] }] };
 }

@@ -1,4 +1,5 @@
 // The single-file library: every style behind one start() call.
+import { DETAILS } from './scope.js';
 import { EFFECTS } from './catalog.js';
 import { COLOR_PRESETS } from './config.js';
 import { BLEND_MODES as blendModes, TRANSITIONS as transitions } from './compositor.js';
@@ -13,7 +14,7 @@ const styles = EFFECTS.map(({ id, slug }) => {
   return own ? { id, slug, get shader() { return SHARED_GLSL + own; } } : { id, slug, layer: createGalaxyLayer };
 });
 
-export const effects = Object.freeze(EFFECTS.map(({ slug, name, description }) => Object.freeze({ slug, name, description })));
+export const effects = Object.freeze(EFFECTS.map(({ slug, name, description }) => Object.freeze({ slug, name, description, needsDetailedAudio: DETAILS.includes(slug) })));
 export const palettes = Object.freeze(Object.keys(COLOR_PRESETS));
 export const morphTypes = Object.freeze(MORPH_TYPES.filter(name => name !== 'auto'));
 export { blendModes, transitions, version };

@@ -1,3 +1,4 @@
+import { RETRO } from './old-school-shaders.js';
 // Fragment shader source, one entry per style. Edit here, then run `npm run build`.
 // SHARED_GLSL holds the uniforms, noise and colour code that every style uses.
 // Each style adds a body that writes pixelColor, plus helper functions if it needs them.
@@ -275,7 +276,55 @@ void finishPieces(vec4 drawn, vec3 scene) {
   pixelColor = vec4(finishColor(scene) * (1.0 - drawn.a) + drawn.rgb, 1.0);
 }`;
 
+const canvasStyle = {
+  helpers: 'uniform sampler2D studio;',
+  body: `  vec2 q = samplePoint / aspectRatio + .5;
+  vec3 ink = texture(studio, vec2(q.x,1.-q.y)).rgb;
+  pixelColor = vec4(finishColor(ink),1.);`,
+};
 const STYLES = {
+  'pipes': canvasStyle,
+  'bouncing-curves': canvasStyle,
+  'scrolling-text': canvasStyle,
+  'wireframe': canvasStyle,
+  'bouncing-logo': canvasStyle,
+  'falling-blocks': canvasStyle,
+  'game-of-life': canvasStyle,
+  'looping-curves': canvasStyle,
+  'strange-attractors': canvasStyle,
+
+  ...RETRO,
+  'spectrum-bars': {
+    helpers: 'uniform vec3 audioGain; uniform float bands[64], caps[64];',
+    body: `  vec2 uv = textureCoordinate;
+  float count = clamp(round(density * 64.0), 8., min(128.,max(8.,floor(resolution.x / 3.))));
+  float x = uv.x * count;
+  int k = min(63,int((floor(x)+.5)*64./count));
+  float gain = mix(mix(audioGain.x,audioGain.y,min(1.,uv.x*2.)),audioGain.z,max(0.,uv.x*2.-1.));
+  float height = min(.96, bands[k]*gain*.95);
+  float peak = min(.98,caps[k]*gain*.95+.009);
+  float gap = smoothstep(.43,.47,abs(fract(x)-.5));
+  float strip = .62 + .38*smoothstep(.04,.16,fract(uv.y*48.));
+  float bar = (1.-smoothstep(height,height+.002,uv.y))*strip;
+  float cap = (1.-smoothstep(.003,.007,abs(uv.y-peak)))*step(.012,peak);
+  vec3 shade = mix(vec3(.02,.98,.67),vec3(1.,.87,.05),smoothstep(.2,.7,uv.y));
+  shade = mix(shade,vec3(1.,.11,.2),smoothstep(.71,.94,uv.y));
+  vec3 col = vec3(.005,.011,.028) + (shade*bar+cap*vec3(1.,.97,.71))*(1.-gap);
+  pixelColor = vec4(finishColor(col),1.);`,
+  },
+  'oscilloscope': {
+    helpers: 'uniform vec3 audioGain; uniform float trace[256];',
+    body: `  float x = textureCoordinate.x*255.;
+  int k = min(int(x),254);
+  float height = mix(trace[k],trace[k+1],fract(x)) * .43 * dot(audioGain,vec3(.333333));
+  float y = textureCoordinate.y-.5;
+  float d = abs(y-height) / max(.0015,fwidth(y-height));
+  vec2 mesh = abs(fract(textureCoordinate*vec2(16.,10.)+.5)-.5);
+  vec3 col = vec3(.002,.017,.026) + vec3(.01,.065,.073)*(1.-smoothstep(.0,.026,min(mesh.x,mesh.y)));
+  col += vec3(.03,1.,.75)*(.9*exp(-d*.66)+.42*exp(-abs(y-height)*52.)) + .76*exp(-d*d);
+  pixelColor = vec4(finishColor(col),1.);`,
+  },
+
   'liquid-silk': {
     body: `  samplePoint *= sqrt(density);
   // Liquid Silk: sample noise, warp the coordinates, then sample again.

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Thirty-one living WebGL wallpapers. Pick a look, set the colours, and copy the configuration.">
+<meta name="description" content="Fifty-five living WebGL wallpapers. Pick a look, set the colours, and copy the configuration.">
 <meta name="author" content="Travis MacDonald">
 <meta name="theme-color" content="#160b27">
 <meta property="og:title" content="Workbench — Grand Backgrounds JS">
-<meta property="og:description" content="Thirty-one living WebGL wallpapers. Pick a look, set the colours, and copy the configuration.">
+<meta property="og:description" content="Fifty-five living WebGL wallpapers. Pick a look, set the colours, and copy the configuration.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://travisjmac.github.io/grand-backgrounds-js/playground.html">
 <meta property="og:image" content="https://travisjmac.github.io/grand-backgrounds-js/assets/grand-backgrounds-logo.png">
@@ -20,7 +20,7 @@
 <header class="wall-header">
   <a class="brand" href="index.html">
     <img src="assets/grand-backgrounds-logo-web.webp" width="120" height="60" alt="">
-    <span>Grand Backgrounds JS<small>Version 1.1.0 · Home</small></span>
+    <span>Grand Backgrounds JS<small>Version 1.2.0 · Home</small></span>
   </a>
   <div class="wall-header-actions">
     <button id="fullscreen-wall" type="button">Fullscreen</button>
@@ -30,8 +30,9 @@
 <main class="wall-panel" id="wall-controls" aria-labelledby="wall-title">
 <p class="wall-eyebrow">WALLPAPER WITH A PULSE</p>
 <h1 id="wall-title">Make some waves.</h1>
-<p class="wall-intro">Thirty-one living backgrounds. Pick a look and it melts into the next. Stack up to six, bend one with another, or play some music and let it lead. Pointer effects start switched off.</p>
+<p class="wall-intro">Fifty-five living backgrounds. Pick a look and it melts into the next. Stack up to six, bend one with another, or play some music and let it lead. Pointer effects start switched off.</p>
 <fieldset class="wall-presets"><legend>Choose a look</legend>
+<label class="era-choice">Collection<select id="collection"><option value="all">All 55 styles</option><option value="retro">Old school · 24</option><option value="original">Original · 31</option></select></label>
 <button type="button" data-style="liquid-silk" aria-pressed="false"><span class="preset-art" style="--n:0"></span>Liquid Silk</button>
 <button type="button" data-style="aurora" aria-pressed="false"><span class="preset-art" style="--n:1"></span>Aurora</button>
 <button type="button" data-style="ripple-glass" aria-pressed="false"><span class="preset-art" style="--n:2"></span>Ripple Glass</button>
@@ -63,6 +64,30 @@
 <button type="button" data-style="bubbles" aria-pressed="false"><span class="preset-art" style="--n:28"></span>Bubbles</button>
 <button type="button" data-style="confetti" aria-pressed="false"><span class="preset-art" style="--n:29"></span>Confetti</button>
 <button type="button" data-style="hearts" aria-pressed="false"><span class="preset-art" style="--n:30"></span>Hearts</button>
+<button type="button" data-style="spectrum-bars" aria-pressed="false"><span class="preset-art retro-art" style="background-position:0.00000% 0%"></span>Spectrum Bars</button>
+<button type="button" data-style="oscilloscope" aria-pressed="false"><span class="preset-art retro-art" style="background-position:33.33333% 0%"></span>Oscilloscope</button>
+<button type="button" data-style="pipes" aria-pressed="false"><span class="preset-art retro-art" style="background-position:66.66667% 0%"></span>3D Pipes</button>
+<button type="button" data-style="bouncing-curves" aria-pressed="false"><span class="preset-art retro-art" style="background-position:100.00000% 0%"></span>Bouncing Curves</button>
+<button type="button" data-style="brick-maze" aria-pressed="false"><span class="preset-art retro-art" style="background-position:0.00000% 20%"></span>Brick Maze</button>
+<button type="button" data-style="ribbons" aria-pressed="false"><span class="preset-art retro-art" style="background-position:33.33333% 20%"></span>Floating Ribbons</button>
+<button type="button" data-style="scrolling-text" aria-pressed="false"><span class="preset-art retro-art" style="background-position:66.66667% 20%"></span>Scrolling Text</button>
+<button type="button" data-style="plasma" aria-pressed="false"><span class="preset-art retro-art" style="background-position:100.00000% 20%"></span>Plasma</button>
+<button type="button" data-style="fire" aria-pressed="false"><span class="preset-art retro-art" style="background-position:0.00000% 40%"></span>Fire</button>
+<button type="button" data-style="metaballs" aria-pressed="false"><span class="preset-art retro-art" style="background-position:33.33333% 40%"></span>Metaballs</button>
+<button type="button" data-style="rotozoomer" aria-pressed="false"><span class="preset-art retro-art" style="background-position:66.66667% 40%"></span>Rotozoomer</button>
+<button type="button" data-style="copper-bars" aria-pressed="false"><span class="preset-art retro-art" style="background-position:100.00000% 40%"></span>Copper Bars</button>
+<button type="button" data-style="wireframe" aria-pressed="false"><span class="preset-art retro-art" style="background-position:0.00000% 60%"></span>Wireframe Shapes</button>
+<button type="button" data-style="falling-code" aria-pressed="false"><span class="preset-art retro-art" style="background-position:33.33333% 60%"></span>Falling Code</button>
+<button type="button" data-style="tv-static" aria-pressed="false"><span class="preset-art retro-art" style="background-position:66.66667% 60%"></span>TV Static</button>
+<button type="button" data-style="bouncing-logo" aria-pressed="false"><span class="preset-art retro-art" style="background-position:100.00000% 60%"></span>Bouncing Logo</button>
+<button type="button" data-style="synthwave" aria-pressed="false"><span class="preset-art retro-art" style="background-position:0.00000% 80%"></span>Synthwave Sun and Grid</button>
+<button type="button" data-style="pixel-starfield" aria-pressed="false"><span class="preset-art retro-art" style="background-position:33.33333% 80%"></span>Pixel Starfield</button>
+<button type="button" data-style="pixel-landscape" aria-pressed="false"><span class="preset-art retro-art" style="background-position:66.66667% 80%"></span>Pixel Landscape</button>
+<button type="button" data-style="falling-blocks" aria-pressed="false"><span class="preset-art retro-art" style="background-position:100.00000% 80%"></span>Falling Blocks</button>
+<button type="button" data-style="fractal-zoom" aria-pressed="false"><span class="preset-art retro-art" style="background-position:0.00000% 100%"></span>Fractal Zoom</button>
+<button type="button" data-style="game-of-life" aria-pressed="false"><span class="preset-art retro-art" style="background-position:33.33333% 100%"></span>Game of Life</button>
+<button type="button" data-style="looping-curves" aria-pressed="false"><span class="preset-art retro-art" style="background-position:66.66667% 100%"></span>Looping Curves</button>
+<button type="button" data-style="strange-attractors" aria-pressed="false"><span class="preset-art retro-art" style="background-position:100.00000% 100%"></span>Strange Attractors</button>
 </fieldset>
 <div class="scene" id="scene"></div>
 <div class="wall-actions">
@@ -81,7 +106,7 @@
 <dialog id="wall-source-dialog" aria-labelledby="wall-source-title">
 <header class="source-dialog-header"><div><p class="wall-eyebrow">BEHIND THE BACKGROUND</p><h2 id="wall-source-title">Source &amp; how it works</h2></div><button id="close-wall-source" type="button" aria-label="Close source window">✕</button></header>
 <div class="source-dialog-body">
-<p>Thirty styles use a full-screen triangle and a fragment shader. Galaxies uses its own point renderer and a three-dimensional gravity simulation: thousands of individual stars orbit moving galaxy centres. During close encounters the disks stretch into tidal tails. The camera follows the spreading encounter, and the scene restarts after a full cycle.</p>
+<p>Fifty-four styles use a full-screen triangle and a fragment shader. Eight of these also draw paths, type or simulations into a texture. Galaxies uses its own point renderer and a three-dimensional gravity simulation: thousands of individual stars orbit moving galaxy centres. During close encounters the disks stretch into tidal tails. The camera follows the spreading encounter, and the scene restarts after a full cycle.</p>
 <section><h3>Liquid Silk</h3><p>Six layers of smooth noise form a richer pattern. Feeding that pattern back into its own coordinates bends it into folds: this is called domain warping. Sine waves add ribbons and travelling highlights.</p><p><strong>Try it:</strong> lower Distortion for smoother folds, then raise it to twist the flow.</p></section>
 <section><h3>Aurora</h3><p>Three offset layers of warped coordinates form overlapping luminous curtains with fine filaments.</p><p><strong>Try it:</strong> change Scale to widen or tighten the spacing of the curtains.</p></section>
 <section><h3>Ripple Glass</h3><p>The distance from the centre forms circular waves. Noise and a second crossing wave distort those rings into a watery surface.</p><p><strong>Try it:</strong> set Distortion to zero for clean rings, then increase it to break up their symmetry.</p></section>
@@ -92,7 +117,10 @@
 <section><h3>Music</h3><p>The sound is split into bass, mids and treble, and a sudden rise in the bass counts as a beat. Each background has its own strength for bass, mids and treble, and each style uses them in its own way.</p></section>
 <h3>The actual source</h3><p>These are the files running this demo, including their comments. Expand a file to read it or save a copy.</p>
 <details class="wall-source-file" data-source="js/config.js"><summary>Configuration — defaults, hex colours, and presets</summary><a href="js/config.js" download>Save configuration source ↓</a><pre tabindex="0" aria-label="Background configuration source"><code>Open to load source.</code></pre></details>
-<details class="wall-source-file" data-source="js/shaders.js"><summary>Shaders — all thirty-one background effects</summary><a href="js/shaders.js" download>Save shader source ↓</a><pre tabindex="0" aria-label="Wallpaper shader source"><code>Open to load source.</code></pre></details>
+<details class="wall-source-file" data-source="js/scope.js"><summary>Spectrum and waveform</summary><a href="js/scope.js">View source</a></details>
+<details class="wall-source-file" data-source="js/retro-art.js"><summary>Classic screensavers and simulations</summary><a href="js/retro-art.js">View source</a></details>
+<details class="wall-source-file" data-source="js/old-school-shaders.js"><summary>Old-school shaders</summary><a href="js/old-school-shaders.js">View source</a></details>
+<details class="wall-source-file" data-source="js/shaders.js"><summary>Shaders — all fifty-five background effects</summary><a href="js/shaders.js" download>Save shader source ↓</a><pre tabindex="0" aria-label="Wallpaper shader source"><code>Open to load source.</code></pre></details>
 <details class="wall-source-file" data-source="js/compositor.js"><summary>Compositor — blend modes and transitions</summary><a href="js/compositor.js" download>Save compositor source ↓</a><pre tabindex="0" aria-label="Compositor source"><code>Open to load source.</code></pre></details>
 <details class="wall-source-file" data-source="js/audio.js"><summary>Music — bass, mids, treble and beat</summary><a href="js/audio.js" download>Save music source ↓</a><pre tabindex="0" aria-label="Music source"><code>Open to load source.</code></pre></details>
 <details class="wall-source-file" data-source="js/color-cycle.js"><summary>Colour cycling — tug of war, centre and fade</summary><a href="js/color-cycle.js" download>Save colour cycling source ↓</a><pre tabindex="0" aria-label="Colour cycling source"><code>Open to load source.</code></pre></details>

@@ -24,3 +24,12 @@
 /* On a phone the logo already says the name; the text stays for screen readers. */
 @media(max-width:600px){.brand img{width:100px}.brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.wall-actions button{flex-basis:45%}}
 .wall-panel .scene-row{grid-template-columns:1fr 1fr}.wall-panel .scene select{min-height:36px;margin:0}.wall-panel .scene input[type=range]{min-height:28px}.wall-panel .scene .button{color:#fff}.wall-panel .scene .button.gold{color:#241900}
+
+.preset-art.retro-art {
+  background-image:url(assets/old-school.webp);
+  background-size:400% 600%;
+  background-repeat:no-repeat;
+}
+.era-choice { grid-column:1/-1; display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+.era-choice select { flex:1; color:inherit; background:#171628; border:1px solid #fff3; padding:7px; border-radius:7px; }
+.wall-presets [hidden] { display:none; }

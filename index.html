@@ -1,28 +1,33 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="author" content="Travis MacDonald"><meta name="description" content="Grand Backgrounds JS. Thirty-one living WebGL backgrounds. Choose a style, adjust it live, and copy it into your site.">
-<meta name="theme-color" content="#070816"><meta property="og:title" content="Grand Backgrounds JS"><meta property="og:description" content="Thirty-one living backgrounds. Your colours. Your motion."><meta property="og:type" content="website"><meta property="og:url" content="https://travisjmac.github.io/grand-backgrounds-js/"><meta property="og:image" content="https://travisjmac.github.io/grand-backgrounds-js/assets/grand-backgrounds-logo.png">
+<meta name="author" content="Travis MacDonald"><meta name="description" content="Grand Backgrounds JS. Fifty-five living WebGL backgrounds. Choose a style, adjust it live, and copy it into your site.">
+<meta name="theme-color" content="#070816"><meta property="og:title" content="Grand Backgrounds JS"><meta property="og:description" content="Fifty-five living backgrounds. Your colours. Your motion."><meta property="og:type" content="website"><meta property="og:url" content="https://travisjmac.github.io/grand-backgrounds-js/"><meta property="og:image" content="https://travisjmac.github.io/grand-backgrounds-js/assets/grand-backgrounds-logo.png">
 <title>Grand Backgrounds JS</title><link rel="icon" href="assets/grand-backgrounds-icon.png" type="image/png"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="home.css">
-</head><body data-site-page="home">
+<link rel="stylesheet" href="grand-projects.css"></head><body data-site-page="home">
 <a class="skip-link" href="#quick-start">Skip to quick start</a>
 <button id="scroll-fullscreen" class="button secondary scroll-fullscreen" hidden>Show fullscreen</button>
 <div class="page-content"><header class="home-header">
 <img class="logo" src="assets/grand-backgrounds-logo-web.webp" width="1200" height="600" alt="Grand Backgrounds JS — a wizard in a tie-dye shirt painting ribbons of colour.">
+<nav class="grand-projects" aria-label="Grand projects">
+  <a href="https://travisjmac.github.io/grand-fireworks-js/">Grand Fireworks JS</a>
+  <span aria-current="page">Grand Backgrounds JS</span>
+  <a href="https://travisjmac.github.io/grand-music-player-js/">Grand Music Player JS</a>
+</nav>
 <section class="hero-playground" id="hero-playground" aria-label="Live background controls">
 <div class="hero-drag-handle" id="hero-drag-handle"><strong>Background controls</strong><span class="handle-hint">Drag this bar in fullscreen</span><div class="handle-actions"><button class="handle-btn" id="panel-collapse" aria-expanded="true" aria-controls="hero-controls">Slim</button><button class="handle-btn" id="styles-home" aria-haspopup="dialog">Styles</button><button class="handle-btn exit-fullscreen" id="exit-fullscreen">Exit</button></div></div>
 <div class="hero-controls" id="hero-controls">
 <div class="scene" id="scene"></div>
 <div class="hero-actions"><button class="button gold" id="random-home">Random Config</button><button class="button secondary" id="copy-home">Copy Config</button><button class="button" id="pause-home" aria-pressed="false">Pause motion</button><button class="button" id="reset-home">Reset</button><button class="button gold" id="fullscreen-home">Show fullscreen</button></div>
 </div><p class="hero-status" id="background-status" role="status">Loading Liquid Silk…</p></section>
-<div class="pill-row"><span class="pill">Version 1.1.0</span><span class="pill">WebGL 2</span><span class="pill">31 styles</span><span class="pill">One file</span><span class="pill">Up to 6 at once</span><span class="pill">Reacts to music</span><span class="pill">Zero dependencies</span></div>
+<div class="pill-row"><span class="pill">Version 1.2.0</span><span class="pill">WebGL 2</span><span class="pill">55 styles</span><span class="pill">One file</span><span class="pill">Up to 6 at once</span><span class="pill">Reacts to music</span><span class="pill">Zero dependencies</span></div>
 <h1 class="claim">Living backgrounds. Your colours. Your motion.</h1>
 <p class="lead">Liquid silk, luminous aurora, rippling glass and colliding galaxies made of thousands of individual stars. Choose a style above and make the whole page your canvas.</p>
 <p class="lead">Every style lives in one file. Stack up to six, add or remove them while the page runs, bend one with another, and let music move them all.</p>
 <p class="source-links"><a href="https://github.com/travisjmac/grand-backgrounds-js">View source on GitHub</a> · <a href="detailed-config-guide.html">Configuration &amp; API Guide</a> · <a href="playground.html">Open Workbench</a></p>
 </header><main class="home-main" id="main">
 <h2 id="quick-start">Use it on your website</h2><p>Paste this before the closing <code>&lt;/body&gt;</code> tag. That is the whole installation.</p>
-<div class="code"><button class="copy" data-copy="#quick-start-code">Copy</button><pre><code id="quick-start-code">&lt;script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js"&gt;&lt;/script&gt;
+<div class="code"><button class="copy" data-copy="#quick-start-code">Copy</button><pre><code id="quick-start-code">&lt;script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.2.0/dist/GrandBackgrounds.min.js"&gt;&lt;/script&gt;
 &lt;script&gt;
   const scene = GrandBackgrounds.start({
     groups: [
@@ -64,6 +69,6 @@ const scene = start({ target: "#hero", groups: [{ backgrounds: [{ palette: "ocea
 <section class="configure-section"><h2>Configure your background</h2><div class="grid"><a class="card" href="detailed-config-guide.html"><strong>Configuration &amp; API Guide</strong><span>Edit the settings, explore each style and learn the public functions.</span></a><a class="card" href="playground.html" id="workbench-link"><strong>Config Workbench</strong><span>Open the full control panel with your current settings.</span></a></div></section>
 <h2>Made to live behind your content</h2><p>WebGL 2 draws the background. The pointer effect starts off, reduced-motion preferences start the effect paused, and hidden tabs stop requesting animation frames. If WebGL 2 is unavailable, a static background remains.</p><p>From the same collection: <a href="https://travisjmac.github.io/grand-fireworks-js/">Grand Fireworks JS</a>.</p>
 </main></div>
-<footer class="site-footer"><p>Grand Backgrounds JS 1.1.0 · MIT · Travis MacDonald</p><p><a href="https://github.com/travisjmac/grand-backgrounds-js">GitHub</a> · <a href="detailed-config-guide.html">Guide</a> · <a href="playground.html">Workbench</a></p></footer>
+<footer class="site-footer"><p>Grand Backgrounds JS 1.2.0 · MIT · Travis MacDonald</p><p><a href="https://github.com/travisjmac/grand-backgrounds-js">GitHub</a> · <a href="detailed-config-guide.html">Guide</a> · <a href="playground.html">Workbench</a></p></footer>
 <dialog class="dialog" id="styles-dialog" aria-labelledby="styles-title"><div class="dialog-header"><h2 id="styles-title">Background styles</h2><button class="button" data-close="styles-dialog" aria-label="Close background styles">×</button></div><p>Choose one for the selected background.</p><div class="styles-grid" id="styles-grid"></div></dialog>
 <script type="module" src="js/home.js"></script></body></html>

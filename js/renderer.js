@@ -1,3 +1,6 @@
+import { createDrawing } from './retro-art.js';
+import { DETAILS, createScope, readSamples } from './scope.js';
+import { ordinary } from './catalog.js';
 import { shaderColors } from './config.js';
 import { SILENCE, audioContext, createAudioInput } from './audio.js';
 import { createColorCycle } from './color-cycle.js';
@@ -7,7 +10,7 @@ import { canBendPage, createPageMorph } from './page-morph.js';
 import { MAX_LAYERS, POSITIONS, PULSES, TRIGGERS, engineOptions, mergeSettings, nameDefaults, percent, randomSettings, readDefaults, readName, readSettings, readTriggers, resolveSettings } from './settings.js';
 import { createWeather, createWeatherSound } from './weather.js';
 
-const UNIFORMS = ['resolution', 'elapsedSeconds', 'pointerPosition', 'density', 'bend', 'patternScale', 'pointerInfluence', 'brightness', 'contrast', 'colorRange', 'firstColors', 'secondColors', 'recolored', 'colorFront', 'audio', 'audioFlow', 'weather', 'seeThrough'];
+const UNIFORMS = ['resolution', 'elapsedSeconds', 'pointerPosition', 'density', 'bend', 'patternScale', 'pointerInfluence', 'brightness', 'contrast', 'colorRange', 'firstColors', 'secondColors', 'recolored', 'colorFront', 'audio', 'audioFlow', 'weather', 'seeThrough', 'bands', 'caps', 'trace', 'studio', 'audioGain'];
 // Effects that are mostly dark, so what is beneath stays visible through them.
 const SEE_THROUGH = ['starfield', 'galaxies', 'aurora', 'caustics', 'circuit', 'embers-rising', 'truchet', 'magnetic-fields', 'ripple-glass', 'galaxy', 'frost', 'neon-city', 'rainstorm', 'snowstorm', 'falling-leaves', 'cherry-blossoms', 'fireflies', 'fog', 'bubbles', 'confetti', 'hearts'];
 const NAVY = '#070816', ABOVE = '2147483000', EASE_MS = 300;
@@ -49,12 +52,13 @@ export function createScene(options, styles) {
       background: 'background' in source ? source.background : now.background,
       backing: 'background' in source ? readBackground(source.background) : now.backing,
       position: source.position ?? now.position, clearDark: source.clearDark === undefined ? now.clearDark : Boolean(source.clearDark),
+      scanlines: percent(source.scanlines, now.scanlines),
       quality: percent(source.quality, now.quality),
       defaults: mergeSettings(now.defaults, read.settings),
       triggers: Object.fromEntries(Object.entries(triggers).filter(([, value]) => value !== null)),
     };
   }
-  let scene = readPlacement(options, { background: undefined, backing: null, position: 'behind', clearDark: false, quality: 100, defaults: {}, triggers: {} });
+  let scene = readPlacement(options, { background: undefined, backing: null, position: 'behind', clearDark: false, scanlines: 0, quality: 100, defaults: {}, triggers: {} });
   const warned = new Set();
   const warn = text => { if (!warned.has(text)) { warned.add(text); console.warn(`Grand Backgrounds: ${text}.`); } };
 
@@ -81,6 +85,16 @@ export function createScene(options, styles) {
   let groups = []; // Bottom to top, each with its layers. A layer is one background on screen.
   let layers = []; // Every layer of every group, including those still fading out.
   let audio = null, manual = null, levels = { ...SILENCE }, manualBeats = 0;
+  let scope, spectrum, waveform;
+  const quietBands = new Float32Array(64);
+  function readScope(seconds) {
+    if (!layers.some(({ picture, change }) => DETAILS.includes(picture.style.slug) || DETAILS.includes(change?.from?.style.slug))) {
+      scope = null;
+      return;
+    }
+    scope ??= createScope();
+    scope.update(seconds, audio || (manual ? { spectrum, waveform } : null), levels);
+  }
   let sound = null, volume = 0.6; // The storm's own sound, once playSound() has been called.
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true });
 
@@ -156,7 +170,14 @@ export function createScene(options, styles) {
   // --- Drawing -------------------------------------------------------------
   const makePicture = (style, settings) => { const engine = engineOptions(style.slug, settings); return { style, engine, elapsed: 0, flow: 0, particles: null, weather: createWeather(style.slug, engine) }; };
   const ownColors = ({ palette, colors }) => ({ custom: palette !== 'original', colors });
-  function dropPicture(picture) { if (picture?.particles) { if (!lost) picture.particles.destroy(); picture.particles = null; } }
+  function dropPicture(picture) {
+    if (!picture) return;
+    if (!lost) {
+      picture.particles?.destroy();
+      picture.drawing?.destroy();
+    }
+    picture.particles = picture.drawing = null;
+  }
   function prepare(picture) {
     if (!ready || lost) return; // Restoring the context prepares every picture again.
     if (picture.style.layer) { picture.particles ??= picture.style.layer(gl, picture.engine); return; }
@@ -178,12 +199,26 @@ export function createScene(options, styles) {
     gl.uniform1f(uniforms.patternScale, engine.zoom); gl.uniform1f(uniforms.pointerInfluence, engine.influence);
     gl.uniform1f(uniforms.brightness, engine.brightness); gl.uniform1f(uniforms.contrast, engine.contrast);
     gl.uniform1i(uniforms.colorRange, engine.range);
+    const reactive = engine.reactivity > 0;
+    const bands = reactive ? scope?.bands : quietBands;
+    if (uniforms.studio) {
+      picture.drawing ??= createDrawing(gl,picture.style.slug);
+      picture.drawing.draw(picture,bands,beatCount(),listening() && engine.felt[3]>0,felt);
+      gl.uniform1i(uniforms.studio,0);
+    }
+    if (uniforms.audioGain) gl.uniform3f(uniforms.audioGain,engine.felt[0],engine.felt[1],engine.felt[2]);
+    if (uniforms.bands) {
+      gl.uniform1fv(uniforms.bands, bands);
+      if (uniforms.caps) gl.uniform1fv(uniforms.caps, scope.peaks);
+    }
+    if (uniforms.trace) gl.uniform1fv(uniforms.trace, scope.wave);
     gl.uniform4f(uniforms.audio, ...felt); gl.uniform1f(uniforms.audioFlow, picture.flow);
     gl.uniform4f(uniforms.weather, ...(picture.weather ? picture.weather.uniform : [0, 0, 1, 0])); gl.uniform1i(uniforms.seeThrough, seeThrough ? 1 : 0);
     const [first, second = first] = cycle ? cycle.sides : [ownColors(engine)];
     gl.uniform3fv(uniforms.firstColors, shaderColors(first.colors).flat()); gl.uniform3fv(uniforms.secondColors, shaderColors(second.colors).flat());
     gl.uniform2f(uniforms.recolored, first.custom ? 1 : 0, second.custom ? 1 : 0); gl.uniform4f(uniforms.colorFront, ...(cycle ? cycle.front : [0, 0, 0, 0]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (uniforms.studio) gl.bindTexture(gl.TEXTURE_2D,null);
   }
   /** One layer on its own, halfway through a change of effect if need be. */
   function drawLayer(layer, seeThrough) {
@@ -212,9 +247,10 @@ export function createScene(options, styles) {
     const visible = layers.filter(layer => strength(layer) > 0.002 || bendOf(layer) > 0.002);
     let picture = kind ? backdrop.picture(compositor) : null;
     const release = image => { if (image && !image.shared) compositor.release(image); };
-    if (visible.length === 1 && !picture && !clearDark && !visible[0].change && !bender && strength(visible[0]) > 0.998) { drawPicture(visible[0].picture, null, hidesScenery(visible[0], bare), visible[0].cycle); return; }
+    if (!scene.scanlines && visible.length === 1 && !picture && !clearDark && !visible[0].change && !bender && strength(visible[0]) > 0.998) { drawPicture(visible[0].picture, null, hidesScenery(visible[0], bare), visible[0].cycle); return; }
     if (!visible.length) {
-      if (picture) compositor.copy(picture, null); else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+      if (picture && scene.scanlines) compositor.crt(picture, scene.scanlines/100, clock, levels.bass);
+      else if (picture) compositor.copy(picture, null); else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
       release(picture); return;
     }
     visible.forEach((layer, index) => {
@@ -224,16 +260,25 @@ export function createScene(options, styles) {
         pageMorph.capture(compositor, over, bend, sizes());
         if (scene.position === 'behind') bend = 0; // The page filter already bends what is drawn here.
       }
-      const joined = index < visible.length - 1 ? compositor.acquire() : null;
+      const joined = index < visible.length - 1 || scene.scanlines ? compositor.acquire() : null;
       compositor.join(picture, over, layer.settings.blend, strength(layer), clock, joined, { bend: picture ? bend : 0, clearDark });
       compositor.release(over); release(picture); picture = joined;
     });
+    if (scene.scanlines) {
+      compositor.crt(picture, scene.scanlines/100, clock, levels.bass);
+      release(picture);
+    }
   }
-  function draw() { if (ready && !lost && !destroyed) compose(); }
+  function draw(seconds = 0) {
+    if (!ready || lost || destroyed) return;
+    readScope(seconds);
+    compose();
+  }
 
   // --- Time ----------------------------------------------------------------
   const listening = () => Boolean(audio || manual);
   function checkListeners() {
+    if (staying().some(layer => DETAILS.includes(layer.picture.style.slug))) return;
     const responds = ({ group, settings: { pulse, bass, mid, treble, colorCycle } }) => pulse !== 'none' || bass || mid || treble || triggersOf(group).beats || triggersOf(group).moments || colorCycle?.beats || colorCycle?.moments;
     if (staying().length && !staying().some(responds)) warn('music is connected, but no background responds to it yet. Try bass: 60, mid: 30, treble: 20 on one of them, or defaultBass, defaultMid and defaultTreble for all');
   }
@@ -294,7 +339,7 @@ export function createScene(options, styles) {
     }
     if (!pageLayer()) closePageMorph();
     if (sound) hearWeather();
-    if (compositor.size && layers.length < 2 && !layers[0]?.change && !backingKind() && !clearing()) compositor.trim();
+    if (!scene.scanlines && compositor.size && layers.length < 2 && !layers[0]?.change && !backingKind() && !clearing()) compositor.trim();
     changeByThemselves(seconds);
   }
   // The sound follows whatever storm is on screen, and falls silent when there is none.
@@ -314,7 +359,7 @@ export function createScene(options, styles) {
     const seconds = last ? Math.min((now - last) / 1000, 0.05) : 0;
     last = now;
     if (pageLayer()) pageMorph?.guard.frame(now);
-    advance(seconds); draw(); schedule();
+    advance(seconds); draw(seconds); schedule();
   }
   function openPageMorph() {
     if (pageMorph || !ready || !pageLayer()) return;
@@ -542,7 +587,7 @@ export function createScene(options, styles) {
   const changesItself = group => { const { every, beats, moments } = triggersOf(group); return Boolean(within(every) || within(beats) || moments); };
   function nextEffect(layer) {
     const { effects, order } = layer.settings, others = staying().filter(item => item !== layer).map(item => item.picture.style.slug), now = layer.picture.style.slug;
-    const wanted = effects?.filter(slug => styles.some(item => item.slug === slug)), all = wanted?.length ? wanted : styles.map(item => item.slug);
+    const wanted = effects?.filter(slug => styles.some(item => item.slug === slug)), all = wanted?.length ? wanted : styles.map(item => item.slug).filter(ordinary);
     const free = slug => slug !== now && !others.includes(slug);
     // Above another background, prefer effects that leave it visible.
     const clear = !wanted?.length && shown()[0] !== layer ? all.filter(slug => SEE_THROUGH.includes(slug)) : [], pool = clear.some(free) ? clear : all;
@@ -632,13 +677,18 @@ export function createScene(options, styles) {
     get groups() { return live().map(group => ({ group: group.name, ...copy(triggersOf(group)), hidden: group.hidden, backgrounds: present(group).map(layer => layer.handle) })); },
     /** Every background of every group, bottom to top. */
     get backgrounds() { return staying().map(layer => layer.handle); },
+    // Include scheduled styles so switching within a group keeps the same audio input.
+    get needsDetailedAudio() {
+      return staying().some(({ picture, settings }) => DETAILS.includes(picture.style.slug)
+        || settings.effects?.some(slug => DETAILS.includes(slug)));
+    },
     get changing() { return layers.some(layer => Boolean(layer.change) || layer.leaving || layer.presence !== goal(layer)); },
     get sounding() { return Boolean(sound); },
     get audioLevels() { return Object.fromEntries(Object.entries(levels).map(([name, value]) => [name, value * 100])); },
     /** The scene as it was asked for. Pass it to start() to get it back. */
     getConfig() {
-      const { background, position, clearDark, quality, defaults, triggers } = scene;
-      return { ...(background === undefined ? {} : { background }), position, clearDark, quality, ...copy(nameDefaults({ ...defaults, ...triggers })), groups: live().map(describe) };
+      const { background, position, clearDark, scanlines, quality, defaults, triggers } = scene;
+      return { ...(background === undefined ? {} : { background }), position, clearDark, scanlines, quality, ...copy(nameDefaults({ ...defaults, ...triggers })), groups: live().map(describe) };
     },
     /** Add a group on top, or at a place in the list. Returns its name, which is a number when you give none. */
     add(request = {}, { index } = {}) {
@@ -671,7 +721,7 @@ export function createScene(options, styles) {
     connectAudio(source) {
       assertActive();
       const input = createAudioInput(source);
-      audio?.destroy(); audio = input; manual = null; for (const { timer } of groups) if (timer) timer.lastBeat = timer.lastMoment = 0; setTimeout(() => { if (audio === input) checkListeners(); }, 1000); schedule(); return api;
+      audio?.destroy(); audio = input; manual = null; scope = null; for (const { timer } of groups) if (timer) timer.lastBeat = timer.lastMoment = 0; setTimeout(() => { if (audio === input) checkListeners(); }, 1000); schedule(); return api;
     },
     setAudio(values) {
       assertActive();
@@ -681,9 +731,11 @@ export function createScene(options, styles) {
       for (const key of PULSES) if (key !== 'none' && values[key] !== undefined) next[key] = percent(values[key], 0) / 100;
       if (values.level === undefined) next.level = next.bass * 0.5 + next.mid * 0.3 + next.treble * 0.2;
       if (next.beat > 0.8 && !(manual?.beat > 0.8)) manualBeats++;
+      if (values.spectrum !== undefined || !manual) spectrum = readSamples(values.spectrum,64);
+      if (values.waveform !== undefined || !manual) waveform = readSamples(values.waveform,256,true);
       manual = next; levels = { ...next }; refresh(); return api;
     },
-    disconnectAudio() { assertActive(); audio?.destroy(); audio = manual = null; levels = { ...SILENCE }; refresh(); return api; },
+    disconnectAudio() { assertActive(); audio?.destroy(); audio = manual = null; scope = null; levels = { ...SILENCE }; refresh(); return api; },
     /** Rain, wind and thunder for the storm styles. Browsers wait for a click or key press first. */
     playSound(request = {}) {
       assertActive();
@@ -723,7 +775,7 @@ export function createScene(options, styles) {
   on(canvas, 'webglcontextlost', event => {
     event.preventDefault(); for (const layer of layers) endChange(layer);
     lost = true; stopFrame(); backdrop?.forget(); pageMorph?.destroy(); pageMorph = null;
-    for (const layer of layers) layer.picture.particles = null;
+    for (const layer of layers) dropPicture(layer.picture);
   });
   on(canvas, 'webglcontextrestored', () => {
     try { initialize(); } catch (error) { release(); console.error('Grand Backgrounds: unable to restore graphics.', error); }
