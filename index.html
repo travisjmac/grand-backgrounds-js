@@ -4,7 +4,7 @@
 <meta name="author" content="Travis MacDonald"><meta name="description" content="Grand Backgrounds JS. Fifty-five living WebGL backgrounds. Choose a style, adjust it live, and copy it into your site.">
 <meta name="theme-color" content="#070816"><meta property="og:title" content="Grand Backgrounds JS"><meta property="og:description" content="Fifty-five living backgrounds. Your colours. Your motion."><meta property="og:type" content="website"><meta property="og:url" content="https://travisjmac.github.io/grand-backgrounds-js/"><meta property="og:image" content="https://travisjmac.github.io/grand-backgrounds-js/assets/grand-backgrounds-logo.png">
 <title>Grand Backgrounds JS</title><link rel="icon" href="assets/grand-backgrounds-icon.png" type="image/png"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="home.css">
-<link rel="stylesheet" href="grand-projects.css"></head><body data-site-page="home">
+<link rel="stylesheet" href="grand-projects.css"><link rel="stylesheet" href="grand-navigation.css"></head><body data-site-page="home">
 <a class="skip-link" href="#quick-start">Skip to quick start</a>
 <button id="scroll-fullscreen" class="button secondary scroll-fullscreen" hidden>Show fullscreen</button>
 <div class="page-content"><header class="home-header">
@@ -71,4 +71,4 @@ const scene = start({ target: "#hero", groups: [{ backgrounds: [{ palette: "ocea
 </main></div>
 <footer class="site-footer"><p>Grand Backgrounds JS 1.2.0 · MIT · Travis MacDonald</p><p><a href="https://github.com/travisjmac/grand-backgrounds-js">GitHub</a> · <a href="detailed-config-guide.html">Guide</a> · <a href="playground.html">Workbench</a></p></footer>
 <dialog class="dialog" id="styles-dialog" aria-labelledby="styles-title"><div class="dialog-header"><h2 id="styles-title">Background styles</h2><button class="button" data-close="styles-dialog" aria-label="Close background styles">×</button></div><p>Choose one for the selected background.</p><div class="styles-grid" id="styles-grid"></div></dialog>
-<script type="module" src="js/home.js"></script></body></html>
+<script type="module" src="js/home.js"></script><script src="grand-navigation.js" data-grand-project="backgrounds" data-grand-page="home"></script></body></html>
